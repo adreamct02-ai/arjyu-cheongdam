@@ -1,145 +1,215 @@
 if(window.top!==window.self){document.documentElement.textContent='';throw new Error('framed')}
 const PAGE=window.PAGE||{admin:false};
-const S={user:null,profile:{},profiles:{},resetAsk:false,view:'home',eid:null,msg:'',tab:'apps',group:'wait',asking:null,
-events:[
-{id:1,title:'연말 회고 티타임',date:'2026-12-05',time:'14:00',place:'성수동 카페 (예시)',cap:8,desc:'올해를 돌아보고 내년 계획을 나눠요.',open:true},
-{id:2,title:'취향을 나누는 북토크',date:'2026-12-12',time:'15:00',place:'연남동 서점 (예시)',cap:10,desc:'요즘 마음에 남은 책이나 문장을 하나씩 가져와요.',open:true},
-{id:3,title:'원데이 플라워 클래스',date:'2026-12-19',time:'11:00',place:'망원동 공방 (예시)',cap:6,desc:'꽃을 만지며 편하게 이야기해요.',open:true}],
-apps:[{id:100,eid:1,uid:'sample',status:'wait',name:'예시 신청자',phone:'010-0000-0000',age:'31',job:'디자이너',region:'서울 마포구',goal:'새로운 사람들과 이야기하고 싶어요.',source:'인스타그램',exp:'처음',photo:true}]};
+const S={view:'home',eid:null,status:'loading',notice:'',events:[],reviews:[],me:null,apps:[],asking:null,saved:null,leaving:false,
+tab:'apps',group:'wait',editing:null,deleting:null,removing:null,done:''};
+const DM='https://www.instagram.com/arzu_raon';
+const dmLink=`<a href="${DM}" target="_blank" rel="noopener noreferrer">인스타그램 @arzu_raon</a>`;
+const WHO='한국 나이(세는 나이) 20세 이상 45세 이하 여성 중, 자신을 위해 열심히 일하고 자기개발에 관심이 많은 분';
+const link=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+// 개인정보 안내(처리방침). 받는 정보나 이용하는 외부 서비스가 바뀌면 함께 고친다.
+const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정보만 받아요.</p>
+<p><b>받는 정보</b> 로그인 계정 정보(카카오가 알려 주는 계정 식별값, 별명, 프로필 사진, 이메일), 이름, 연락처, 성별, 나이, 하는 일, 사는 지역, 알게 된 경로, 참여 경험, 신청서 답변, 동의 기록, 신청·참여 기록, 후기와 개인 기록. 서비스를 이용하면 접속 기록(IP 주소, 접속 시각 등)이 자동으로 남아요.</p>
+<p><b>이용 목적</b> 회원 확인, 참여 대상 확인, 신청 확인과 승인, 모임 안내, 참여 기록 관리, 서비스 보안</p>
+<p><b>보유 기간</b> 탈퇴하거나 삭제를 요청할 때까지. 마지막 이용 후 1년이 지나면 자동으로 삭제해요.</p>
+<p><b>삭제 방법</b> 탈퇴, 삭제 요청, 보유 기간 만료 때 지체 없이 데이터베이스에서 지워요. 이용하는 서비스 업체의 접속 기록과 백업은 업체의 정책에 따라 지워져요.</p>
+<p><b>다른 곳에 제공</b> 법에서 정한 경우를 빼고 제공하지 않아요. 직접 쓴 후기는 이름 일부를 가려 첫 화면에 공개해요. 개인 기록은 다른 회원과 운영자 화면에 보이지 않아요.</p>
+<p><b>처리 위탁과 국외 이전</b> 서비스 제공에 필요해 아래처럼 맡기거나 국외로 전달돼요.<br>
+· Supabase Pte. Ltd.(싱가포르)와 관계사(미국 등): 로그인과 데이터 저장. 위의 정보를 이용할 때마다 암호화된 통신으로 전달해 보유 기간 동안 서울 서버에 저장해요. 운영·기술 지원을 위해 국외에서 접근하거나 처리할 수 있어요. 연락처: ${link('https://supabase.com/privacy','supabase.com/privacy')}<br>
+· GitHub, Inc.(미국): 홈페이지 제공. 접속할 때 IP 주소가 전달되고, 업체가 보안을 위해 정한 기간 동안 보관해요. 연락처: ${link('https://docs.github.com/site-policy/privacy-policies/github-privacy-statement','GitHub 개인정보 안내')}<br>
+· Google LLC(미국): 글꼴 제공. 접속할 때 IP 주소와 브라우저 정보가 전달되고, 업체의 정책에 따라 처리해요. 연락처: ${link('https://policies.google.com/privacy','Google 개인정보처리방침')}<br>
+국외 이전을 원하지 않으면 이 홈페이지를 이용하지 않거나 탈퇴할 수 있어요. 그 경우 온라인 신청은 할 수 없어요.</p>
+<p><b>브라우저 저장</b> 로그인 상태를 유지하려고 브라우저 저장 공간을 써요. 광고·분석용 도구는 쓰지 않아요. 로그아웃하면 저장한 로그인 정보를 지워요. 브라우저 설정에서 저장을 막으면 로그인할 수 없어요.</p>
+<p><b>안전 조치</b> 암호화 통신(HTTPS)을 쓰고, 신청 정보는 본인과 운영자 계정만 볼 수 있게 접근 권한을 제한해요.</p>
+<p><b>내 권리</b> 언제든 내 정보의 확인, 수정, 삭제, 처리 정지, 동의 철회를 요청할 수 있어요. 아래 DM으로 요청해 주세요. 탈퇴는 '내 프로필'에서 직접 할 수 있어요.</p>
+<p><b>동의 거부</b> 동의하지 않을 수 있어요. 다만 그 경우 신청할 수 없어요.</p>
+<p><b>개인정보 보호 담당·문의</b> 아르쥬 청담 라온팀, ${dmLink} DM</p>
+<p><b>피해 상담</b> 개인정보침해 신고센터 118, 개인정보분쟁조정위원회 1833-6972</p>
+<p class="meta">시행일: 2026년 11월 28일</p>`;
+const ERRORS={network:'인터넷 연결을 확인하고 다시 시도해 주세요.',storage:'브라우저에 저장할 수 없어요. 개인정보 보호 모드를 끄고 다시 시도해 주세요.',
+login_required:'로그인이 만료됐어요. 다시 로그인해 주세요.',consent_required:'필수 항목에 동의해 주세요.',event_closed:'모집이 끝난 일정이에요.',own_event:'내가 여는 모임에는 신청할 수 없어요.',
+event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
+not_eligible:'모임 3회 참여와 후기 1개가 필요해요.',past_date:'지난 날짜는 올릴 수 없어요.',bad_transition:'이미 상태가 바뀐 신청이에요. 화면을 새로 불러왔어요.',
+not_yet:'참석 확인은 모임 날짜부터 할 수 있어요.',cap_below_taken:'모집 인원은 확정된 인원보다 적을 수 없어요.',not_found:'이미 없어진 항목이에요. 화면을 새로 불러왔어요.',
+bad_action:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',unauthorized:'운영자 계정만 할 수 있어요.',admin_account:'운영자 계정은 여기서 삭제할 수 없어요.'};
+const explain=e=>ERRORS[e&&e.code]||'처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
+// 만료됐거나 삭제된 계정
+const lostLogin=e=>!!e&&(e.code==='login_required'||String(e.code).includes('club_profiles_user_id_fkey'));
 const $=s=>document.querySelector(s);
 const h=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=d=>'일월화수목금토'[new Date(d+'T00:00').getDay()];
+const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const ev=id=>S.events.find(e=>e.id===id);
-const taken=e=>S.apps.filter(a=>a.eid===e.id&&(a.status==='ok'||a.status==='attended')).length;
-const left=e=>Math.max(0,e.cap-taken(e));
+const left=e=>Math.max(0,e.cap-e.taken);
 const NEED=3;
-const visits=uid=>S.apps.filter(a=>a.uid===uid&&a.status==='attended').length;
-const reviews=uid=>S.apps.filter(a=>a.uid===uid&&a.status==='attended'&&a.review).length;
-const canHost=uid=>visits(uid)>=NEED&&reviews(uid)>=1;
 const mask=n=>String(n||'회원').slice(0,1)+'○○';
-S.events.push({id:91,title:'가을 산책 모임 (지난 예시)',date:'2026-10-10',time:'14:00',place:'서울숲 (예시)',cap:8,desc:'',open:false,done:true},
-{id:92,title:'와인 클래스 (지난 예시)',date:'2026-10-24',time:'18:00',place:'청담동 (예시)',cap:8,desc:'',open:false,done:true},
-{id:93,title:'브런치 대화 모임 (지난 예시)',date:'2026-11-07',time:'11:00',place:'청담동 (예시)',cap:8,desc:'',open:false,done:true});
-S.apps.push({id:99,eid:93,uid:'sample',status:'attended',name:'예시 신청자',phone:'010-0000-0000',age:'31',job:'디자이너',region:'서울 마포구',goal:'편하게 대화하고 싶어요.',source:'인스타그램',exp:'처음',photo:true,review:'처음이었는데 편하게 이야기할 수 있었어요. (예시 후기)'});
-const mine=eid=>S.apps.find(a=>S.user&&a.uid===S.user.uid&&a.eid===eid&&a.status!=='cancel');
+const myApps=()=>S.me?S.me.apps:[];
+const mine=eid=>myApps().find(a=>a.eid===eid&&a.status!=='cancel');
+const canHost=()=>!!S.me&&S.me.visits>=NEED&&S.me.reviews>=1;
 const LABEL={wait:['wait','승인 대기'],ok:['ok','참여 확정'],no:['no','승인 안 됨'],cancel:['no','취소함'],gone:['no','모임 취소'],attended:['ok','참여 완료']};
 const pill=s=>`<span class="pill ${LABEL[s][0]}">${LABEL[s][1]}</span>`;
-function go(v,eid){S.view=v;if(eid!==undefined)S.eid=eid;S.msg='';S.asking=null;S.saved=null;render();scrollTo(0,0)}
-function apply(id){S.eid=id;go(S.user?'form':'login')}
+const notice=()=>S.notice?`<p class="err banner" role="alert">${h(S.notice)}</p>`:'';
 
-const eventFields=(v={})=>`<label class="f">모임 이름<input id="title" value="${h(v.title)}" required></label><label class="f">날짜<input id="date" type="date" value="${h(v.date)}" required></label><label class="f">시간<input id="time" type="time" value="${h(v.time)}" required></label><label class="f">장소<input id="place" value="${h(v.place)}" required></label><label class="f">모집 인원<input id="cap" type="number" min="1" value="${h(v.cap)}" required></label><label class="f">소개<textarea id="desc" rows="3" required>${h(v.desc)}</textarea></label>`;
-const V={
-home(){return `<img class="photo" src="images/table.jpg" width="1179" height="1474" alt="접시와 유리잔이 차려진 모임 테이블"><header class="hero"><h1>아르쥬 청담</h1><p>여성들을 위한 프라이빗 모임<br>(소개 문구 예시)</p><p style="font-size:.82rem">모임 중 사진을 촬영해 SNS에 게시합니다.<br>게시할 때 얼굴은 모자이크 처리합니다.</p></header>
-<h2 style="margin-bottom:12px">다가오는 일정</h2><div class="list">${S.events.filter(e=>!e.done&&!e.pending&&!e.rejected&&!e.deleted).sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{
-const a=mine(e.id),n=left(e),closed=!e.open||n===0;
+const eventFields=(v={})=>`<label class="f">모임 이름<input id="title" maxlength="60" value="${h(v.title)}" required></label><label class="f">날짜<input id="date" type="date" value="${h(v.date)}" required></label><label class="f">시간<input id="time" type="time" value="${h(v.time)}" required></label><label class="f">장소<input id="place" maxlength="80" value="${h(v.place)}" required></label><label class="f">모집 인원<input id="cap" type="number" inputmode="numeric" min="1" max="100" value="${h(v.cap)}" required></label><label class="f">소개<textarea id="desc" rows="3" maxlength="500" required>${h(v.desc)}</textarea></label>`;
+
+function eventList(){
+if(S.status==='loading')return '<p class="empty">일정을 불러오는 중이에요.</p>';
+if(S.status==='error')return '<div class="empty stack"><p>일정을 불러오지 못했어요.</p><div><button data-retry="1">다시 불러오기</button></div></div>';
+if(!S.events.length)return `<p class="empty">새 일정을 준비하고 있어요.<br>소식은 ${dmLink}에서 확인해 주세요.</p>`;
+return S.events.map(e=>{const a=mine(e.id),n=left(e),closed=!e.open||n===0;
 return `<article class="event"><div class="date"><span>${+e.date.slice(5,7)}월</span><strong>${+e.date.slice(8)}</strong><span>${day(e.date)}요일</span></div>
-<div style="min-width:0"><h3>${h(e.title)}</h3>${e.host?`<p class="meta" style="color:var(--gold)">회원이 여는 모임 · ${h(mask(e.hostName))}</p>`:''}<p class="meta">${h(e.time)} · ${h(e.place)}</p><p style="margin:6px 0">${h(e.desc)}</p>
+<div style="min-width:0"><h3>${h(e.title)}</h3>${e.member?`<p class="meta" style="color:var(--gold)">회원이 여는 모임 · ${h(e.hostName)}</p>`:''}<p class="meta">${h(e.time)} · ${h(e.place)}</p><p style="margin:6px 0">${h(e.desc)}</p>
 <div class="row"><span class="meta" style="margin-right:auto">${closed?'모집 마감':`남은 자리 ${n} / ${e.cap}`}</span>
-${S.user&&e.host===S.user.uid?'<span class="pill ok">내가 여는 모임</span>':a?pill(a.status):`<button class="main" data-apply="${e.id}" ${closed?'disabled':''}>${closed?'마감':'신청하기'}</button>`}</div></div></article>`}).join('')}</div>
-${(()=>{const r=S.apps.filter(a=>a.review);return r.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class="stack">${r.slice(-5).reverse().map(a=>`<article class="card"><p>${h(a.review)}</p><p class="meta" style="margin-top:8px">${h(mask(a.name))} · ${h(ev(a.eid).title)}</p></article>`).join('')}</div>`:''})()}
+${e.mine?'<span class="pill ok">내가 여는 모임</span>':a?pill(a.status):`<button class="main" data-apply="${e.id}" ${closed?'disabled':''}>${closed?'마감':'신청하기'}</button>`}</div></div></article>`}).join('')}
+
+const V={
+home(){return `<img class="photo" src="images/table.jpg" width="1179" height="1474" alt="접시와 유리잔이 차려진 모임 테이블"><header class="hero"><h1>아르쥬 청담</h1><p>자신을 위해 열심히 일하고<br>자기개발에 관심이 많은 여성들의 프라이빗 모임</p><p style="font-size:.82rem">모임 중 사진을 촬영해 SNS에 게시합니다.<br>사진은 얼굴이 나오지 않게 올립니다.</p></header>
+${notice()}<h2 style="margin-bottom:12px">다가오는 일정</h2><div class="list">${eventList()}</div>
+${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class="stack">${S.reviews.map(r=>`<article class="card"><p>${h(r.review)}</p><p class="meta" style="margin-top:8px">${h(r.name)} · ${h(r.title)}</p></article>`).join('')}</div>`:''}
 <section class="guide"><h2>모임 안내</h2>
+<details><summary>참여 대상</summary><p>${WHO}</p></details>
 <details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 확인한 뒤 승인해요. 참가비는 없어요. 신청 결과는 '내 프로필'에서 볼 수 있어요.</p></details>
-<details><summary>준비물</summary><p>편한 마음으로 오시면 돼요. 따로 준비할 것이 있는 모임은 미리 알려 드려요. (예시)</p></details>
-<details><summary>사진 촬영</summary><p>모임 중 사진을 촬영해 SNS에 게시해요. 게시할 때 얼굴은 모자이크 처리해요.</p></details>
-<details><summary>취소 방법</summary><p>'내 프로필'에서 신청을 취소할 수 있어요. 모임 2일 전까지 취소해 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있어요. (예시)</p></details>
+<details><summary>준비물</summary><p>편한 마음으로 오시면 돼요. 따로 준비할 것이 있는 모임은 미리 알려 드려요.</p></details>
+<details><summary>사진 촬영</summary><p>모임 중 사진을 촬영해 SNS에 게시해요. 사진은 얼굴이 나오지 않게 올려요. 내가 나온 사진은 DM으로 삭제를 요청할 수 있어요.</p></details>
+<details><summary>취소 방법</summary><p>'내 프로필'에서 신청을 취소할 수 있어요. 모임 2일 전까지 취소해 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있어요.</p></details>
+<details><summary>개인정보 처리방침</summary><div class="privacy">${PRIVACY}</div></details>
 </section>
-<p class="ask">문의는 DM 주세요.</p>`},
+<p class="ask">문의는 DM 주세요.<br>${dmLink}</p>`},
 
-login(){const e=ev(S.eid);return `<section class="card stack"><h2>${e?'로그인하고 신청하기':'로그인 / 회원가입'}</h2>
+login(){const e=ev(S.eid);return `${notice()}<section class="card stack"><h2>${e?'로그인하고 신청하기':'로그인 / 회원가입'}</h2>
 ${e?`<p class="meta">신청할 모임: ${h(e.title)}</p>`:''}<p>처음이라면 아래 버튼으로 바로 가입돼요.</p>
-<button class="kakao" data-login="카카오">카카오로 시작하기</button><button class="google" data-login="Google">Google로 시작하기</button>
-<p class="meta">시안에서는 카카오와 Google이 서로 다른 체험 회원으로 로그인돼요.</p></section>`},
+<button class="kakao" data-login="1">카카오로 시작하기</button>
+<p class="meta">로그인하면 카카오 계정의 별명, 프로필 사진, 이메일을 받아요.</p>
+<details style="margin:0"><summary>개인정보 안내</summary><div class="privacy">${PRIVACY}</div></details></section>`},
 
-form(){const e=ev(S.eid),p=S.profile;
+form(){const e=ev(S.eid),p=(S.me&&S.me.profile)||{};
 const f=(k,t,extra='')=>`<label class="f">${t}<input id="${k}" name="${k}" value="${h(p[k])}" required ${extra}></label>`;
 const sel=(k,t,o)=>`<fieldset><legend>${t}</legend><div class="chips">${o.map(x=>`<label><input type="radio" id="${k}-${o.indexOf(x)}" name="${k}" value="${x}" required><span>${x}</span></label>`).join('')}</div></fieldset>`;
-return `<h2>${h(e.title)} 신청</h2><p class="meta" style="margin-bottom:16px">${+e.date.slice(5,7)}월 ${+e.date.slice(8)}일 (${day(e.date)}) ${h(e.time)} · ${h(e.place)}<br>신청 후 운영자가 승인하면 참여가 확정돼요.</p>
+return `<h2>${h(e.title)} 신청</h2><p class="meta" style="margin-bottom:16px">${+e.date.slice(5,7)}월 ${+e.date.slice(8)}일 (${day(e.date)}) ${h(e.time)} · ${h(e.place)}<br>신청 후 운영자가 승인하면 참여가 확정돼요.<br>참여 대상: ${WHO}</p>
 <form id="applyForm" class="stack" novalidate>
 <h3 class="step">기본 정보</h3>
-${f('name','이름 (체험용이라 가명을 적어 주세요)')}<label class="f">연락처 (체험용 예시 번호)<input id="phone" value="010-0000-0000" readonly required></label>
+${f('name','이름','maxlength="20" autocomplete="name"')}${f('phone','연락처','type="tel" inputmode="tel" maxlength="13" pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}" placeholder="010-1234-5678" autocomplete="tel"')}
 <label class="f">성별<input id="gender" value="여성" readonly></label>
-${f('age','나이','type="number" inputmode="numeric" min="1" max="120"')}${f('job','하는 일')}${f('region','사는 지역','placeholder="예: 서울 마포구"')}
+${f('age',`나이 (한국 나이) <span class="meta">올해는 ${+today().slice(0,4)-44}~${+today().slice(0,4)-19}년생이 해당돼요.</span>`,'type="number" inputmode="numeric" min="20" max="45" step="1" placeholder="20~45"')}${f('job','하는 일','maxlength="60"')}${f('region','사는 지역','maxlength="60" placeholder="예: 서울 마포구"')}
 <h3 class="step">모임 질문</h3>
-<label class="f">이 모임에서 얻어가고 싶은 점<textarea id="goal" name="goal" rows="4" required></textarea></label>
+<label class="f">이 모임에서 얻어가고 싶은 점<textarea id="goal" name="goal" rows="4" maxlength="500" required></textarea></label>
 ${sel('source','알게 된 경로',['인스타그램','지인 추천','검색','블로그·카페','기타'])}
 ${sel('exp','참여 경험',['처음','재참여'])}
 <h3 class="step">약관 동의</h3>
 <div class="card stack">
 <label class="check all"><input type="checkbox" id="all"><span>전체 동의</span></label>
 <div><label class="check"><input type="checkbox" id="c1" required><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다.</span></label>
-<details><summary>내용 보기 (예시)</summary>항목: 이름, 연락처, 성별, 나이, 하는 일, 사는 지역, 신청서 답변<br>목적: 회원 관리, 신청 확인과 승인, 모임 안내<br>보유 기간: 회원 탈퇴 시까지<br>동의를 거부할 수 있으며, 거부하면 신청할 수 없습니다.</details></div>
+<details><summary>내용 보기</summary><div class="privacy">${PRIVACY}</div></details></div>
 <div><label class="check"><input type="checkbox" id="c2" required><span><b>[필수]</b> 취소·노쇼 규정에 동의합니다.</span></label>
-<details><summary>내용 보기 (예시)</summary>참여가 어려우면 모임 2일 전까지 취소해 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있습니다.</details></div>
-<div><label class="check"><input type="checkbox" id="photo" required><span><b>[필수]</b> 모임 사진 촬영 및 SNS 게시에 동의합니다.<br><span class="meta">게시하는 사진은 <b>얼굴을 모자이크 처리</b>합니다. 사진 촬영이 있는 모임이라 동의해야 신청할 수 있습니다.</span></span></label></div></div>
-<p class="err" role="alert">${h(S.msg)}</p><p class="err" id="formErr" role="alert"></p>
+<details><summary>내용 보기</summary>참여가 어려우면 모임 2일 전까지 취소해 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있습니다.</details></div>
+<div><label class="check"><input type="checkbox" id="photo" required><span><b>[필수]</b> 모임 사진 촬영 및 SNS 게시에 동의합니다.<br><span class="meta">사진은 <b>얼굴이 나오지 않게</b> 올립니다. 올린 뒤에도 DM으로 삭제를 요청할 수 있습니다. 사진 촬영이 있는 모임이라 동의해야 신청할 수 있습니다.</span></span></label></div></div>
+<p class="err" id="formErr" role="alert"></p>
 <button class="main" type="submit">신청서 보내기</button></form>`},
 
 done(){return `<section class="card stack"><h2>신청서를 보냈어요</h2><p>${pill('wait')}</p><p>운영자가 확인하고 승인하면 참여가 확정돼요. 결과는 '내 프로필'에서 볼 수 있어요.</p><button class="main" data-go="my">내 프로필 보기</button></section>`},
 
-my(){const l=S.apps.filter(a=>S.user&&a.uid===S.user.uid),n=visits(S.user.uid),hosted=S.events.filter(e=>e.host===S.user.uid&&!e.deleted);
-return `<h2 style="margin-bottom:12px">내 프로필</h2><div class="stack">
-<section class="card stack"><p class="meta">${h(S.profile.name||'회원')}님의 모임 참여</p><p class="count"><strong>${n}</strong>회</p>
+my(){const l=myApps(),n=S.me.visits,r=S.me.reviews,hosted=S.me.hosted,name=(S.me.profile&&S.me.profile.name)||'회원';
+return `${notice()}<h2 style="margin-bottom:12px">내 프로필</h2><div class="stack">
+<section class="card stack"><p class="meta">${h(name)}님의 모임 참여</p><p class="count"><strong>${n}</strong>회</p>
 <div class="bar" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>
-<ul class="todo"><li class="${n>=NEED?'done':''}">모임 ${NEED}회 참여 <b>${Math.min(n,NEED)} / ${NEED}</b></li><li class="${reviews(S.user.uid)?'done':''}">후기 1개 작성 <b>${Math.min(reviews(S.user.uid),1)} / 1</b></li></ul>
-${canHost(S.user.uid)?'<p>이제 직접 모임을 열 수 있어요.</p><button class="main" data-go="host">내 모임 열기</button>':'<p class="meta">두 가지를 모두 채우면 직접 모임을 열 수 있어요.</p>'}
-${n<NEED?'<button class="text" id="demo">시안 체험: 참여 3회 채우기</button>':''}</section>
-${hosted.length?`<h3 class="step">내가 신청한 모임 열기</h3>${hosted.map(e=>`<article class="card row"><div style="margin-right:auto;min-width:0"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)}</p></div><span class="pill ${e.pending?'wait':e.rejected?'no':'ok'}">${e.pending?'승인 대기':e.rejected?'승인 안 됨':'일정에 올라감'}</span></article>`).join('')}`:''}
+<ul class="todo"><li class="${n>=NEED?'done':''}">모임 ${NEED}회 참여 <b>${Math.min(n,NEED)} / ${NEED}</b></li><li class="${r?'done':''}">후기 1개 작성 <b>${Math.min(r,1)} / 1</b></li></ul>
+${canHost()?'<p>이제 직접 모임을 열 수 있어요.</p><button class="main" data-go="host">내 모임 열기</button>':'<p class="meta">두 가지를 모두 채우면 직접 모임을 열 수 있어요.</p>'}</section>
+${hosted.length?`<h3 class="step">내가 신청한 모임 열기</h3>${hosted.map(e=>`<article class="card row"><div style="margin-right:auto;min-width:0"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)}</p></div><span class="pill ${e.pending?'wait':e.rejected?'no':'ok'}">${e.pending?'승인 대기':e.rejected?'승인 안 됨':e.date<today()?'지난 모임':'일정에 올라감'}</span></article>`).join('')}`:''}
 <h3 class="step">참여 기록과 신청 내역</h3>
-${l.length?[...l].reverse().map(a=>{const e=ev(a.eid);return `<article class="card stack"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)}</p><div class="row">${pill(a.status)}<span style="margin-right:auto"></span>
+${l.length?[...l].reverse().map(a=>{const e=a.event;return `<article class="card stack"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)} · ${h(e.place)}</p><div class="row">${pill(a.status)}<span style="margin-right:auto"></span>
 ${a.status==='ok'||a.status==='wait'?(S.asking===a.id?`<button data-cancel="${a.id}">네, 취소할게요</button><button class="text" data-ask="0">그대로 두기</button>`:`<button data-ask="${a.id}">신청 취소</button>`):''}</div>
-${a.status==='attended'?`<label class="f">후기 <span class="meta">첫 화면에 공개돼요. 이름은 ${h(mask(a.name))}로 보여요.</span><textarea id="review-${a.id}" rows="3">${h(a.review)}</textarea></label>
-<label class="f">이 모임에서 내가 얻어간 것 <span class="meta">내 프로필에서 나만 볼 수 있어요.</span><textarea id="gain-${a.id}" rows="3">${h(a.gain)}</textarea></label>
-<button class="main" data-save="${a.id}">기록 저장</button>${S.saved===a.id?'<p class="ok" role="status">저장했어요. (시안이라 새로고침하면 사라져요)</p>':''}`:''}</article>`}).join(''):'<p class="card">아직 신청한 모임이 없어요. 일정에서 모임을 골라 보세요.</p>'}</div>`},
+${a.status==='attended'?`<label class="f">후기 <span class="meta">첫 화면에 공개돼요. 이름은 ${h(mask(a.name))}로 보여요.</span><textarea id="review-${a.id}" rows="3" maxlength="500">${h(a.review)}</textarea></label>
+<label class="f">이 모임에서 내가 얻어간 것 <span class="meta">다른 회원과 운영자 화면에는 보이지 않아요.</span><textarea id="gain-${a.id}" rows="3" maxlength="1000">${h(a.gain)}</textarea></label>
+<button class="main" data-save="${a.id}">기록 저장</button>${S.saved===a.id?'<p class="ok" role="status">저장했어요.</p>':''}`:''}</article>`}).join(''):'<p class="card">아직 신청한 모임이 없어요. 일정에서 모임을 골라 보세요.</p>'}
+${S.me.isAdmin?'':S.leaving?`<section class="card stack"><p class="err">탈퇴하면 내 정보, 신청 내역, 후기, 개인 기록과 로그인 계정이 모두 지워지고 되돌릴 수 없어요. 내가 여는 앞으로의 모임은 취소돼요.</p><button data-leaveyes="1">네, 탈퇴할게요</button><button class="text" data-leaveno="1">그대로 두기</button></section>`:'<div style="text-align:center;margin-top:24px"><button class="text" data-leave="1">탈퇴하기</button></div>'}</div>`},
 
 host(){return `<h2>내 모임 열기</h2><p class="meta" style="margin-bottom:16px">운영자가 확인하고 승인하면 일정에 올라가요. 참가 신청 승인은 운영자가 맡아요.</p>
 <form id="hostForm" class="stack" novalidate>${eventFields()}<p class="err" id="formErr" role="alert"></p><button class="main">모임 열기 신청</button></form>`}
 };
-const KEY='ariju-demo-v2';
-const snapshot=()=>JSON.stringify({user:S.user,profile:S.profile,profiles:S.profiles,events:S.events,apps:S.apps});
-const restore=j=>Object.assign(S,JSON.parse(j));
-const FRESH=snapshot();
-const SINCE=KEY+'-since',DAY=24*60*60*1000;
-function expire(){try{const t=+localStorage.getItem(SINCE);if(t&&Date.now()-t>DAY){localStorage.removeItem(KEY);localStorage.removeItem(SINCE);return true}if(!t)localStorage.setItem(SINCE,String(Date.now()))}catch(_){}return false}
-function load(){expire();try{const j=localStorage.getItem(KEY);if(j)restore(j)}catch(_){}}
-load();
-addEventListener('storage',e=>{if(e.key===KEY){load();if(PAGE.admin&&S.view==='admin'){if(!S.editing)render()}else if(!PAGE.admin&&S.view!=='form'&&S.view!=='host')render()}});
+
+// 화면 그리기. 적다가 저장하지 않은 후기·기록은 다시 그려도 남긴다.
 function render(){
-if(!PAGE.admin)$('#nav').innerHTML=`<b>아르쥬 청담</b><button class="text" data-go="home">일정</button>${S.user?`<button class="text" data-go="my">내 프로필</button><button class="text" id="logout">로그아웃</button><span class="who">${h(S.user.via)} 체험 회원</span>`:`<button class="text" data-go="login">로그인</button>`}`;
-$('#reset').innerHTML=S.resetAsk?'<p class="meta">써 본 내용을 모두 지울까요?</p><button id="resetYes">네, 지울게요</button> <button class="text" id="resetNo">그대로 두기</button>':'<button class="text" id="resetAsk">처음부터 다시 써보기</button>';
-if(PAGE.admin)S.view='admin';
+if(!PAGE.admin){
+$('#nav').innerHTML=`<b>아르쥬 청담</b><button class="text" data-go="home">일정</button>${S.me?`<button class="text" data-go="my">내 프로필</button><button class="text" data-logout="1">로그아웃</button>${S.me.isAdmin?'<span class="who"><a href="admin.html">운영자 화면</a></span>':''}`:`<button class="text" data-go="login">로그인</button>`}`;
+if((S.view==='my'||S.view==='host')&&!S.me)S.view='login';
+if(S.view==='form'&&(!S.me||!ev(S.eid)))S.view='home'}
+const drafts=[...document.querySelectorAll('#app textarea[id^="review-"],#app textarea[id^="gain-"]')].filter(t=>t.value!==t.defaultValue).map(t=>[t.id,t.value]);
 $('#app').innerHTML=V[S.view]();
-if(expire()){restore(FRESH);location.reload();return}
-try{localStorage.setItem(KEY,snapshot())}catch(_){}}
+drafts.forEach(([id,v])=>{const t=$('#'+id);if(t)t.value=v})}
+
+// 서버에서 읽어 오기. admin.js 는 이 함수를 운영자용으로 바꾼다.
+let loadData=async()=>{
+const[pub,me]=await Promise.all([rpc('club_public'),signedIn()?rpc('club_me'):null]);
+return()=>{S.events=pub.events;S.reviews=pub.reviews;S.me=me}};
+// 입력 중인 화면은 다시 그리지 않는다.
+let typing=()=>S.view==='form'||S.view==='host';
+let turn=0;
+async function refresh(){
+const n=++turn;
+try{const apply=await loadData();if(n!==turn)return;apply();S.status='ready';if(S.stale){S.stale=false;S.notice=''}}
+catch(e){if(n!==turn)return;
+if(lostLogin(e)){box.del(SESSION);S.me=null;S.notice=ERRORS.login_required;return refresh()}
+if(S.status!=='ready')S.status='error';S.stale=true;S.notice=explain(e)}
+if(!typing())render()}
+
+function go(v,eid){S.view=v;if(eid!==undefined)S.eid=eid;S.notice='';S.asking=null;S.saved=null;S.leaving=false;$('#app').innerHTML='';render();scrollTo(0,0);if(v==='home'||v==='my')refresh()}
+function apply(id){S.eid=id;go(S.me?'form':'login')}
+
+// 서버에 보내는 동작은 한 번에 하나만. 실패하면 이유를 보여 준다.
+let busy=false;
+async function act(button,work,inForm){
+if(busy)return;busy=true;if(button)button.disabled=true;
+try{await work()}
+catch(e){
+if(lostLogin(e)){box.del(SESSION);S.me=null;S.view=PAGE.admin?'admin':'login';S.notice=ERRORS.login_required;await refresh();render();scrollTo(0,0)}
+else if(inForm&&$('#formErr'))$('#formErr').textContent=explain(e);
+else{await refresh();S.notice=explain(e);S.done='';render();scrollTo(0,0)}}
+finally{busy=false;if(button&&button.isConnected)button.disabled=false}}
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-if(d.go){if(d.go==='login')S.eid=null;go(d.go)}
+if(d.retry){S.status='loading';S.notice='';render();refresh()}
+else if(d.login)act(b,()=>startLogin({page:PAGE.admin?'admin':'home',eid:S.eid}))
+else if(PAGE.admin)return;
+else if(d.go){if(d.go==='login')S.eid=null;go(d.go)}
 else if(d.apply)apply(+d.apply);
-else if(d.login){S.user={uid:d.login,via:d.login};S.profile=S.profiles[d.login]||{};const id=S.eid;if(id&&!mine(id))go('form');else go('home')}
-else if(b.id==='logout'){S.profile={};S.user=null;S.eid=null;go('home')}
-else if(b.id==='resetAsk'){S.resetAsk=true;render()}
-else if(b.id==='resetNo'){S.resetAsk=false;render()}
-else if(b.id==='resetYes'){try{localStorage.removeItem(SINCE)}catch(_){}restore(FRESH);S.resetAsk=false;go(PAGE.admin?'admin':'home')}
+else if(d.logout)act(b,async()=>{await signOut();S.me=null;S.eid=null;go('home')});
 else if(d.ask!==undefined){S.asking=+d.ask||null;render()}
-else if(d.cancel){S.apps.find(a=>a.id===+d.cancel).status='cancel';S.asking=null;render()}
-else if(b.id==='demo'){[91,92,93].forEach(eid=>{if(visits(S.user.uid)<NEED&&!S.apps.some(a=>a.uid===S.user.uid&&a.eid===eid))S.apps.push({id:Date.now()+eid,eid,uid:S.user.uid,status:'attended',name:S.profile.name||'체험 회원',phone:'010-0000-0000',age:'30',job:'예시',region:'예시',goal:'예시',source:'기타',exp:'재참여',photo:true})});render()}
-else if(d.save){const x=S.apps.find(a=>a.id===+d.save);x.review=$('#review-'+x.id).value.trim();x.gain=$('#gain-'+x.id).value.trim();S.saved=x.id;
-const y=scrollY;render();scrollTo(0,y)}
+else if(d.cancel)act(b,async()=>{await rpc('club_cancel',{p_app:+d.cancel});S.asking=null;S.notice='';await refresh()});
+else if(d.save)act(b,async()=>{const id=+d.save,review=$('#review-'+id).value.trim(),gain=$('#gain-'+id).value.trim();
+await rpc('club_save_record',{p_app:id,p_review:review,p_gain:gain});
+$('#review-'+id).defaultValue=$('#review-'+id).value;$('#gain-'+id).defaultValue=$('#gain-'+id).value;
+S.saved=id;S.notice='';const y=scrollY;await refresh();scrollTo(0,y)});
+else if(d.leave){S.leaving=true;render()}
+else if(d.leaveno){S.leaving=false;render()}
+else if(d.leaveyes)act(b,async()=>{await rpc('club_leave');box.del(SESSION);S.me=null;go('home');S.notice='탈퇴했어요. 저장된 정보를 지웠어요.';render()})
 });
 
 document.addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;const all=$('#all'),boxes=['c1','c2','photo'].map(i=>$('#'+i));
 if(t===all)boxes.forEach(x=>x.checked=all.checked);else all.checked=boxes.every(x=>x.checked)});
 
-document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;if(f.id==='gateForm')return;
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 const bad=[...f.querySelectorAll('[required]')].find(x=>x.type==='radio'?!f.querySelector(`[name="${x.name}"]:checked`):x.type==='checkbox'?!x.checked:!x.value.trim()||!x.checkValidity());
-if(bad){$('#formErr').textContent=bad.type==='checkbox'?'필수 항목에 동의해 주세요.':`'${bad.type==='radio'?bad.closest('fieldset').querySelector('legend').textContent:bad.closest('label').firstChild.textContent.trim()}' 항목을 확인해 주세요.`;bad.focus();return}
+if(bad){$('#formErr').textContent=bad.id==='age'&&bad.value?'한국 나이 20세 이상 45세 이하만 신청할 수 있어요.':bad.type==='checkbox'?'필수 항목에 동의해 주세요.':`'${bad.type==='radio'?bad.closest('fieldset').querySelector('legend').textContent:bad.closest('label').firstChild.textContent.replace(' (한국 나이)','').trim()}' 항목을 확인해 주세요.`;bad.focus();return}
+$('#formErr').textContent='';
 const data=new FormData(f);const val=k=>(data.has(k)?data.get(k):f.querySelector('#'+k).value).trim();
-if(f.id==='applyForm'){const t=ev(S.eid);if(t.deleted||!t.open||left(t)===0){go('home');return}const o={};['name','phone','age','job','region','goal','source','exp'].forEach(k=>o[k]=val(k));
-S.profile=S.profiles[S.user.uid]={name:o.name,phone:o.phone,age:o.age,job:o.job,region:o.region};
-S.apps.push({...o,id:Date.now(),eid:S.eid,uid:S.user.uid,status:'wait',photo:f.querySelector('#photo').checked});go('done')}
-else{const o={id:Date.now(),title:val('title'),date:val('date'),time:val('time'),place:val('place'),cap:+val('cap'),desc:val('desc'),open:true};
-if(f.id==='editForm'){const x=ev(S.editing);if(!x){return}
-if(o.cap<taken(x)){$('#formErr').textContent=`이미 ${taken(x)}명이 확정됐어요. 모집 인원은 그보다 적을 수 없어요.`;return}
-const{id,open,...change}=o;Object.assign(x,change);S.editing=null;S.notice='일정을 수정했어요.';render();scrollTo(0,0)}
-else if(f.id==='hostForm'){if(!canHost(S.user.uid))return;S.events.push({...o,open:false,pending:true,host:S.user.uid,hostName:S.profile.name||'체험 회원'});go('my')}
-else{S.events.push(o);render()}}});
-if(!PAGE.admin)render();
+const button=f.querySelector('button.main');
+if(f.id==='applyForm')act(button,async()=>{const p={event_id:S.eid,consent_privacy:true,consent_cancel:true,consent_photo:true};
+['name','phone','age','job','region','goal','source','exp'].forEach(k=>p[k]=val(k));
+await rpc('club_apply',{p});go('done');refresh()},true);
+else{const p={title:val('title'),date:val('date'),time:val('time').slice(0,5),place:val('place'),cap:val('cap'),desc:val('desc')};
+if(f.id==='hostForm')act(button,async()=>{await rpc('club_host_event',{p});go('my')},true);
+else act(button,async()=>{const editing=f.id==='editForm';if(editing)p.id=String(S.editing);
+await rpc('club_admin_save_event',{p});S.editing=null;S.notice='';S.done=editing?'일정을 수정했어요.':'일정을 올렸어요.';f.reset();await refresh();render();scrollTo(0,0)},true)}});
+
+// 다른 앱에 다녀오면 새로 읽어 온다.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!busy&&!typing())refresh()});
+
+async function start(){
+try{localStorage.removeItem('ariju-demo-v2');localStorage.removeItem('ariju-demo-v3');localStorage.removeItem('ariju-demo-v3-since')}catch(_){}
+render();
+const result=await finishLogin();
+if(result&&result.back.page==='admin'&&!PAGE.admin){location.replace('admin.html');return}
+if(result&&!result.ok){S.notice='로그인하지 못했어요. 다시 시도해 주세요.';if(!PAGE.admin)S.view='login'}
+await refresh();
+if(result&&result.ok&&!PAGE.admin&&result.back.eid){const e=ev(result.back.eid);
+if(e&&S.me&&!e.mine&&!mine(e.id)&&e.open&&left(e)>0){S.eid=e.id;S.view='form';render();scrollTo(0,0)}}}
+if(!PAGE.admin)start();
