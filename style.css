@@ -90,3 +90,7 @@ a{color:var(--accent)}
 .wide{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;font-size:1rem;font-weight:700;border-radius:8px;margin-bottom:16px}
 .signin details{margin:28px 0 0;border-top:1px solid var(--line)}
 .signin summary{padding:15px 0;cursor:pointer}.signin .privacy{text-align:left;font-size:.87rem}
+/* 아이폰 Safari: 날짜·시간 칸이 틀 밖으로 나가지 않게 한다 */
+.stack,label.f{grid-template-columns:minmax(0,1fr)}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;min-height:46px;line-height:1.4}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.4em}
