@@ -1,7 +1,7 @@
 if(window.top!==window.self){document.documentElement.textContent='';throw new Error('framed')}
 const PAGE=window.PAGE||{admin:false};
 const S={view:'home',eid:null,status:'loading',notice:'',events:[],reviews:[],me:null,apps:[],asking:null,saved:null,leaving:false,
-tab:'apps',group:'wait',editing:null,deleting:null,removing:null,done:''};
+tab:'apps',group:'wait',members:null,dropping:null,editing:null,deleting:null,removing:null,done:''};
 const DM='https://www.instagram.com/arzu_raon';
 const dmLink=`<a href="${DM}" target="_blank" rel="noopener noreferrer">인스타그램 @arzu_raon</a>`;
 // 대상은 한국(세는) 나이 21~45세. 태어난 연도 범위는 해마다 하나씩 올라간다.
@@ -34,7 +34,7 @@ login_required:'로그인이 만료됐어요. 다시 로그인해 주세요.',co
 event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',cancel_closed:'취소 기한(모임 2일 전)이 지났어요. 참여가 어려우면 DM 주세요.',age_out:'신청할 수 있는 태어난 연도가 아니에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
 not_eligible:'모임 3회 참여와 후기 1개가 필요해요.',past_date:'지난 날짜는 올릴 수 없어요.',bad_transition:'이미 상태가 바뀐 신청이에요. 화면을 새로 불러왔어요.',
 not_yet:'참석 확인은 모임 날짜부터 할 수 있어요.',cap_below_taken:'모집 인원은 확정된 인원보다 적을 수 없어요.',not_found:'이미 없어진 항목이에요. 화면을 새로 불러왔어요.',
-bad_action:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',unauthorized:'운영자 계정만 할 수 있어요.',admin_account:'운영자 계정은 여기서 삭제할 수 없어요.'};
+still_active:'대기·확정 중인 신청은 거절한 뒤에 지울 수 있어요.',bad_action:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',unauthorized:'운영자 계정만 할 수 있어요.',admin_account:'운영자 계정은 여기서 삭제할 수 없어요.'};
 const explain=e=>ERRORS[e&&e.code]||'처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
 // 만료됐거나 삭제된 계정
 const lostLogin=e=>!!e&&(e.code==='login_required'||String(e.code).includes('club_profiles_user_id_fkey'));

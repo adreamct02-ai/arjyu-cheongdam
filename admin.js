@@ -5,13 +5,11 @@ S.view='admin';
 loadData=async()=>{
 if(!signedIn())return()=>{S.me=null;S.events=[];S.apps=[]};
 const me=await rpc('club_me');
-const data=me.isAdmin?await rpc('club_admin_data'):{events:[],apps:[]};
-return()=>{S.me=me;S.events=data.events;S.apps=data.apps}};
+// 회원 목록 기능이 서버에 아직 없으면(404) null 로 두고 나머지 화면은 그대로 쓴다.
+const[data,members]=me.isAdmin?await Promise.all([rpc('club_admin_data'),rpc('club_admin_members').catch(e=>{if(e.status===404)return null;throw e})]):[{events:[],apps:[]},null];
+return()=>{S.me=me;S.events=data.events;S.apps=data.apps;S.members=members}};
 // 일정 탭은 입력 중인 내용이 지워지지 않게 저절로 다시 그리지 않는다. 직접 누른 동작 뒤에는 그린다.
 typing=()=>!!(S.me&&S.me.isAdmin&&S.tab==='events'&&document.querySelector('#app form'));
-
-const visitsOf=uid=>S.apps.filter(a=>a.uid===uid&&a.status==='attended').length;
-const reviewsOf=uid=>S.apps.filter(a=>a.uid===uid&&a.status==='attended'&&a.review).length;
 
 function appCard(a){const e=ev(a.eid)||{title:'(없는 일정)',date:'',cap:0,taken:0,deleted:true};
 const full=e.deleted||left(e)===0;
@@ -22,7 +20,7 @@ if(a.status==='wait')actions=`<div class="row">${approve}${reject}</div>`;
 else if(a.status==='ok')actions=`${e.date<=today()?`<button class="main" data-set="${a.id}:attended">참석 확인 (참여 1회 인정)</button>`:'<p class="meta">참석 확인은 모임 날짜부터 할 수 있어요.</p>'}<div class="row" style="margin-top:8px">${reject}</div>`;
 else if(a.status==='no')actions=`<div class="row">${approve}</div>`;
 return `<article class="card"><div class="row"><h3 style="margin-right:auto">${h(a.name)}</h3>${pill(a.status)}</div><p class="meta">${h(e.title)} · ${h(e.date)}</p>
-<dl><dt>연락처</dt><dd>${h(a.phone)}</dd><dt>성별</dt><dd>여성</dd><dt>태어난 연도</dt><dd>${h(a.birthYear)}년생 (한국 나이 ${h(a.age)})</dd><dt>하는 일</dt><dd>${h(a.job)}</dd><dt>사는 지역</dt><dd>${h(a.region)}</dd><dt>얻어가고 싶은 점</dt><dd>${h(a.goal)}</dd><dt>알게 된 경로</dt><dd>${h(a.source)}</dd><dt>참여 경험</dt><dd>${h(a.exp)}</dd><dt>사진 동의</dt><dd>${a.photo?'동의 (얼굴이 나오지 않게 게시)':'동의 기록 없음'}</dd>${a.review?`<dt>후기</dt><dd>${h(a.review)}</dd>`:''}</dl>${actions}</article>`}
+<dl><dt>연락처</dt><dd>${h(a.phone)}</dd><dt>성별</dt><dd>여성</dd><dt>태어난 연도</dt><dd>${h(a.birthYear)}년생 (한국 나이 ${h(a.age)})</dd><dt>하는 일</dt><dd>${h(a.job)}</dd><dt>사는 지역</dt><dd>${h(a.region)}</dd><dt>얻어가고 싶은 점</dt><dd>${h(a.goal)}</dd><dt>알게 된 경로</dt><dd>${h(a.source)}</dd><dt>참여 경험</dt><dd>${h(a.exp)}</dd><dt>사진 동의</dt><dd>${a.photo?'동의 (얼굴이 나오지 않게 게시)':'동의 기록 없음'}</dd>${a.review?`<dt>후기</dt><dd>${h(a.review)}</dd>`:''}</dl>${actions}${S.members&&!['wait','ok'].includes(a.status)?(S.dropping===a.id?`<p class="err">이 신청 기록을 지울까요? 이 신청의 후기와 개인 기록도 함께 지워지고${a.status==='attended'?' 참여 횟수도 줄어요.':''} 되돌릴 수 없어요.</p><div class="row"><button data-dropyes="${a.id}">네, 기록을 지울게요</button><button class="text" data-dropno="1">그대로 두기</button></div>`:`<div style="margin-top:8px;text-align:right"><button class="text" data-drop="${a.id}">기록 삭제</button></div>`):''}</article>`}
 
 function appsTab(){
 const groups=[['wait','승인 대기',['wait']],['ok','참여 확정',['ok']],['attended','참여 완료',['attended']],['out','거절·취소',['no','cancel','gone']]];
@@ -43,11 +41,16 @@ ${eventFields(editing)}<p class="err" id="formErr" role="alert"></p><button clas
 ${eventFields()}<p class="err" id="formErr" role="alert"></p><button class="main">일정 올리기</button></form>`)+
 upcoming.map(eventCard).join('')+(past.length?`<h3 class="step">지난 일정</h3>${past.map(eventCard).join('')}`:'')}
 
+function memberCard(m){const title=m.name||m.nickname||'이름 없음';
+return `<article class="card stack"><div><div class="row"><h3 style="margin-right:auto">${h(title)}</h3>${m.isAdmin?'<span class="pill ok">운영자</span>':''}</div>
+<p class="meta">${m.name&&m.nickname&&m.name!==m.nickname?`카카오 별명 ${h(m.nickname)}<br>`:''}가입 ${h(m.joined)} · 마지막 이용 ${h(m.lastUsed)}<br>${m.phone?`${h(m.phone)} · ${h(m.region)} · ${h(m.birthYear)}년생`:'아직 신청서를 쓴 적이 없어요'}<br>참여 ${m.visits}회 · 후기 ${m.reviews}개 · 신청 ${m.applied}건${!m.isAdmin&&m.visits>=NEED&&m.reviews>=1?' · 모임 열기 가능':''}</p></div>
+${m.isAdmin?'':S.removing===m.uid?`<p class="err">${h(title)}님의 정보, 신청 내역, 후기, 기록과 로그인 계정을 모두 지울까요? 되돌릴 수 없어요.</p><div class="row"><button data-removeyes="${h(m.uid)}">네, 지울게요</button><button class="text" data-removeno="1">그대로 두기</button></div>`:`<div><button class="text" data-remove="${h(m.uid)}">회원 삭제</button></div>`}</article>`}
+
 function membersTab(){
-const m=new Map(S.apps.map(a=>[a.uid,a]));
-if(!m.size)return '<p class="card">아직 신청한 회원이 없어요.</p>';
-return '<p class="meta">신청한 적이 있는 회원이 보여요.</p>'+[...m.values()].reverse().map(a=>{const v=visitsOf(a.uid),r=reviewsOf(a.uid);
-return `<article class="card stack"><div><h3>${h(a.name)}</h3><p class="meta">${h(a.phone)} · ${h(a.region)}<br>참여 ${v}회 · 후기 ${r}개 · 신청 ${S.apps.filter(x=>x.uid===a.uid).length}회${v>=NEED&&r>=1?' · 모임 열기 가능':''}</p></div>${S.removing===a.uid?`<p class="err">${h(a.name)}님의 정보, 신청 내역, 후기, 기록과 로그인 계정을 모두 지울까요? 되돌릴 수 없어요.</p><div class="row"><button data-removeyes="${h(a.uid)}">네, 지울게요</button><button class="text" data-removeno="1">그대로 두기</button></div>`:`<div><button class="text" data-remove="${h(a.uid)}">삭제 요청 처리</button></div>`}</article>`}).join('')}
+if(!S.members)return '<p class="card">회원 목록을 보려면 서버 업데이트가 필요해요.</p>';
+const users=S.members.filter(m=>!m.isAdmin),admins=S.members.filter(m=>m.isAdmin);
+return `<h3 class="step">가입 회원 ${users.length}명</h3>${users.length?users.map(memberCard).join(''):'<p class="card">아직 가입한 회원이 없어요.</p>'}
+<h3 class="step">운영자 ${admins.length}명</h3><p class="meta">운영자 계정은 여기서 삭제할 수 없어요. 신청 기록은 '신청 관리'에서 지워요.</p>${admins.map(memberCard).join('')}`}
 
 V.admin=()=>{
 if(S.status==='loading')return '<p class="empty">불러오는 중이에요.</p>';
@@ -61,15 +64,18 @@ const draw=render;
 render=()=>{$('#nav').innerHTML=`<b>아르쥬 청담 · 운영</b>${S.me?'<a href="index.html">고객 화면</a><button class="text" data-out="1">로그아웃</button>':''}`;draw()};
 
 // 서버에 바꾼 뒤 다시 읽어 온다. 실패하면 act 가 이유를 보여 준다.
-const change=(b,name,args,message)=>act(b,async()=>{await rpc(name,args);S.deleting=null;S.removing=null;S.editing=null;S.notice='';S.done=message||'';const y=scrollY;await refresh();render();scrollTo(0,y)});
+const change=(b,name,args,message)=>act(b,async()=>{await rpc(name,args);S.deleting=null;S.removing=null;S.dropping=null;S.editing=null;S.notice='';S.done=message||'';const y=scrollY;await refresh();render();scrollTo(0,y)});
 const redraw=()=>{S.notice='';S.done='';render()};
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
 if(d.out)act(b,async()=>{await signOut();S.me=null;S.events=[];S.apps=[];redraw()});
 else if(d.reload)act(b,async()=>{S.notice='';S.done='';await refresh();render()});
 else if(!S.me||!S.me.isAdmin)return;
-else if(d.tab){S.tab=d.tab;S.editing=null;S.deleting=null;S.removing=null;redraw();refresh()}
-else if(d.group){S.group=d.group;redraw()}
+else if(d.tab){S.tab=d.tab;S.editing=null;S.deleting=null;S.removing=null;S.dropping=null;redraw();refresh()}
+else if(d.group){S.group=d.group;S.dropping=null;redraw()}
+else if(d.drop){S.dropping=+d.drop;redraw()}
+else if(d.dropno){S.dropping=null;redraw()}
+else if(d.dropyes)change(b,'club_admin_delete_application',{p_app:+d.dropyes},'신청 기록을 지웠어요.');
 else if(d.edit){S.editing=+d.edit;S.deleting=null;redraw();scrollTo(0,0)}
 else if(d.editoff){S.editing=null;redraw()}
 else if(d.del){S.deleting=+d.del;S.editing=null;redraw()}
