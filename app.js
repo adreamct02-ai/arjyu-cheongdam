@@ -31,7 +31,7 @@ const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정�
 <p class="meta">시행일: 2026년 11월 28일</p>`;
 const ERRORS={network:'인터넷 연결을 확인하고 다시 시도해 주세요.',storage:'브라우저에 저장할 수 없어요. 개인정보 보호 모드를 끄고 다시 시도해 주세요.',
 login_required:'로그인이 만료됐어요. 다시 로그인해 주세요.',consent_required:'필수 항목에 동의해 주세요.',event_closed:'모집이 끝난 일정이에요.',own_event:'내가 여는 모임에는 신청할 수 없어요.',
-event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',age_out:'신청할 수 있는 태어난 연도가 아니에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
+event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',cancel_closed:'취소 기한(모임 2일 전)이 지났어요. 참여가 어려우면 DM 주세요.',age_out:'신청할 수 있는 태어난 연도가 아니에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
 not_eligible:'모임 3회 참여와 후기 1개가 필요해요.',past_date:'지난 날짜는 올릴 수 없어요.',bad_transition:'이미 상태가 바뀐 신청이에요. 화면을 새로 불러왔어요.',
 not_yet:'참석 확인은 모임 날짜부터 할 수 있어요.',cap_below_taken:'모집 인원은 확정된 인원보다 적을 수 없어요.',not_found:'이미 없어진 항목이에요. 화면을 새로 불러왔어요.',
 bad_action:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',unauthorized:'운영자 계정만 할 수 있어요.',admin_account:'운영자 계정은 여기서 삭제할 수 없어요.'};
@@ -44,6 +44,9 @@ const day=d=>'일월화수목금토'[new Date(d+'T00:00').getDay()];
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const ev=id=>S.events.find(e=>e.id===id);
 const left=e=>Math.max(0,e.cap-e.taken);
+const addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
+// 참여 확정은 모임 2일 전까지만 직접 취소한다. 서버도 같은 규칙을 확인한다.
+const cancelClosed=a=>a.status==='ok'&&a.event.date<addDays(today(),2);
 const NEED=3;
 const mask=n=>String(n||'회원').slice(0,1)+'○○';
 const myApps=()=>S.me?S.me.apps:[];
@@ -76,7 +79,7 @@ ${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class=
 <details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 확인한 뒤 승인해요. 참가비는 없어요. 신청 결과는 '내 프로필'에서 볼 수 있어요.</p></details>
 <details><summary>준비물</summary><p>편한 마음으로 오시면 돼요. 따로 준비할 것이 있는 모임은 미리 알려 드려요.</p></details>
 <details><summary>사진 촬영</summary><p>모임 중 사진을 촬영해 SNS에 게시해요. 사진은 얼굴이 나오지 않게 올려요. 내가 나온 사진은 DM으로 삭제를 요청할 수 있어요.</p></details>
-<details><summary>취소 방법</summary><p>'내 프로필'에서 신청을 취소할 수 있어요. 모임 2일 전까지 취소해 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있어요.</p></details>
+<details><summary>취소 방법</summary><p>'내 프로필'에서 신청을 취소할 수 있어요. 참여가 확정된 모임은 2일 전까지 취소할 수 있고, 그 뒤에는 DM 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있어요.</p></details>
 <details><summary>개인정보 처리방침</summary><div class="privacy">${PRIVACY}</div></details>
 </section>
 <p class="ask">문의는 DM 주세요.<br>${dmLink}</p>`},
@@ -126,7 +129,8 @@ ${canHost()?'<p>이제 직접 모임을 열 수 있어요.</p><button class="mai
 ${hosted.length?`<h3 class="step">내가 신청한 모임 열기</h3>${hosted.map(e=>`<article class="card row"><div style="margin-right:auto;min-width:0"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)}</p></div><span class="pill ${e.pending?'wait':e.rejected?'no':'ok'}">${e.pending?'승인 대기':e.rejected?'승인 안 됨':e.date<today()?'지난 모임':'일정에 올라감'}</span></article>`).join('')}`:''}
 <h3 class="step">참여 기록과 신청 내역</h3>
 ${l.length?[...l].reverse().map(a=>{const e=a.event;return `<article class="card stack"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)} · ${h(e.place)}</p><div class="row">${pill(a.status)}<span style="margin-right:auto"></span>
-${a.status==='ok'||a.status==='wait'?(S.asking===a.id?`<button data-cancel="${a.id}">네, 취소할게요</button><button class="text" data-ask="0">그대로 두기</button>`:`<button data-ask="${a.id}">신청 취소</button>`):''}</div>
+${(a.status==='ok'||a.status==='wait')&&!cancelClosed(a)?(S.asking===a.id?`<button data-cancel="${a.id}">네, 취소할게요</button><button class="text" data-ask="0">그대로 두기</button>`:`<button data-ask="${a.id}">신청 취소</button>`):''}</div>
+${cancelClosed(a)?(e.date<today()?'<p class="meta">운영자가 참석을 확인하면 참여 기록에 반영돼요.</p>':`<p class="meta">취소 기한(모임 2일 전)이 지났어요. 참여가 어려우면 ${dmLink}으로 DM 주세요.</p>`):''}
 ${a.status==='attended'?`<label class="f">후기 <span class="meta">첫 화면에 공개돼요. 이름은 ${h(mask(a.name))}로 보여요.</span><textarea id="review-${a.id}" rows="3" maxlength="500">${h(a.review)}</textarea></label>
 <label class="f">이 모임에서 내가 얻어간 것 <span class="meta">다른 회원과 운영자 화면에는 보이지 않아요.</span><textarea id="gain-${a.id}" rows="3" maxlength="1000">${h(a.gain)}</textarea></label>
 <button class="main" data-save="${a.id}">기록 저장</button>${S.saved===a.id?'<p class="ok" role="status">저장했어요.</p>':''}`:''}</article>`}).join(''):'<p class="card">아직 신청한 모임이 없어요. 일정에서 모임을 골라 보세요.</p>'}
