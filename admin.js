@@ -52,7 +52,7 @@ return `<article class="card stack"><div><h3>${h(a.name)}</h3><p class="meta">${
 V.admin=()=>{
 if(S.status==='loading')return '<p class="empty">불러오는 중이에요.</p>';
 if(S.status==='error')return `${notice()}<div class="empty stack"><p>불러오지 못했어요.</p><div><button data-retry="1">다시 불러오기</button></div></div>`;
-if(!S.me)return `<section class="gate stack">${notice()}<h2>운영자 로그인</h2><p class="meta">운영자로 등록된 카카오 계정만 들어올 수 있어요.</p><button class="kakao" data-login="1">카카오로 로그인</button></section>`;
+if(!S.me)return `${notice()}<section class="signin"><h2>아르쥬 청담 운영</h2><p class="signin-lead">운영자로 등록된 카카오 계정만<br>들어올 수 있어요.</p>${kakaoButton('카카오로 로그인')}</section>`;
 if(!S.me.isAdmin)return `<section class="gate stack"><h2>운영자 계정이 아니에요</h2><p class="meta">운영자로 등록된 카카오 계정으로 다시 로그인해 주세요.</p><button data-out="1">로그아웃</button><p><a href="index.html">고객 화면으로 가기</a></p></section>`;
 const tabs=[['apps','신청 관리'],['events','일정 관리'],['members','회원']];
 return `<h2>운영자 화면</h2><div class="row" style="margin:12px 0">${tabs.map(([k,t])=>`<button data-tab="${k}" aria-pressed="${S.tab===k}">${t}</button>`).join('')}<button class="text" data-reload="1">새로고침</button></div>${notice()}${S.done?`<p class="ok banner" role="status">${h(S.done)}</p>`:''}<div class="stack">${S.tab==='events'?eventsTab():S.tab==='members'?membersTab():appsTab()}</div>`};

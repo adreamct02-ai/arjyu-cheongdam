@@ -81,3 +81,12 @@ label.f .meta{font-weight:400}
 a{color:var(--accent)}
 .privacy p{margin:6px 0;padding:0}.guide .privacy{padding-bottom:14px;font-size:.87rem;color:var(--sub)}.guide .privacy p{padding:0}
 .banner{margin-bottom:14px}nav a{font-size:.9rem;padding:8px}.who a{padding:0;font-size:inherit}
+.signin{text-align:center;max-width:24rem;margin:20px auto 0}
+.signin-photo{display:block;width:100%;height:auto;aspect-ratio:3/2;object-fit:cover;object-position:50% 78%;border-radius:4px}
+.signin h2{font-size:1.75rem;letter-spacing:.1em;margin-top:32px}
+.signin h2::after{content:"";display:block;width:40px;height:1px;background:var(--gold);margin:18px auto}
+.signin-lead{color:var(--sub);margin-bottom:28px}
+.signin-event{border-block:1px solid var(--line);padding:14px 0;margin:-6px 0 24px}.signin-event h3{margin:2px 0}
+.wide{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:52px;font-size:1rem;font-weight:700;border-radius:8px;margin-bottom:16px}
+.signin details{margin:28px 0 0;border-top:1px solid var(--line)}
+.signin summary{padding:15px 0;cursor:pointer}.signin .privacy{text-align:left;font-size:.87rem}

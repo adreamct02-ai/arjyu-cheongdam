@@ -51,6 +51,8 @@ const notice=()=>S.notice?`<p class="err banner" role="alert">${h(S.notice)}</p>
 
 const eventFields=(v={})=>`<label class="f">모임 이름<input id="title" maxlength="60" value="${h(v.title)}" required></label><label class="f">날짜<input id="date" type="date" value="${h(v.date)}" required></label><label class="f">시간<input id="time" type="time" value="${h(v.time)}" required></label><label class="f">장소<input id="place" maxlength="80" value="${h(v.place)}" required></label><label class="f">모집 인원<input id="cap" type="number" inputmode="numeric" min="1" max="100" value="${h(v.cap)}" required></label><label class="f">소개<textarea id="desc" rows="3" maxlength="500" required>${h(v.desc)}</textarea></label>`;
 
+const kakaoButton=text=>`<button class="kakao wide" data-login="1"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M12 3.5c-5.25 0-9.5 3.3-9.5 7.37 0 2.62 1.76 4.92 4.4 6.22l-.9 3.3c-.08.3.25.53.5.36l3.96-2.62c.5.07 1.02.1 1.54.1 5.25 0 9.5-3.3 9.5-7.36S17.25 3.5 12 3.5Z"/></svg>${text}</button>`;
+
 function eventList(){
 if(S.status==='loading')return '<p class="empty">일정을 불러오는 중이에요.</p>';
 if(S.status==='error')return '<div class="empty stack"><p>일정을 불러오지 못했어요.</p><div><button data-retry="1">다시 불러오기</button></div></div>';
@@ -75,11 +77,14 @@ ${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class=
 </section>
 <p class="ask">문의는 DM 주세요.<br>${dmLink}</p>`},
 
-login(){const e=ev(S.eid);return `${notice()}<section class="card stack"><h2>${e?'로그인하고 신청하기':'로그인 / 회원가입'}</h2>
-${e?`<p class="meta">신청할 모임: ${h(e.title)}</p>`:''}<p>처음이라면 아래 버튼으로 바로 가입돼요.</p>
-<button class="kakao" data-login="1">카카오로 시작하기</button>
-<p class="meta">로그인하면 카카오 계정의 별명, 프로필 사진, 이메일을 받아요.</p>
-<details style="margin:0"><summary>개인정보 안내</summary><div class="privacy">${PRIVACY}</div></details></section>`},
+login(){const e=ev(S.eid);return `${notice()}<section class="signin">
+<img class="signin-photo" src="images/table.jpg" width="1179" height="1474" alt="">
+<h2>아르쥬 청담</h2>
+<p class="signin-lead">${e?'로그인하면 바로 신청서를 쓸 수 있어요.':'모임 신청과 참여 기록은<br>로그인 후에 이용할 수 있어요.'}</p>
+${e?`<div class="signin-event"><p class="meta">신청할 모임</p><h3>${h(e.title)}</h3><p class="meta">${+e.date.slice(5,7)}월 ${+e.date.slice(8)}일 (${day(e.date)}) ${h(e.time)} · ${h(e.place)}</p></div>`:''}
+${kakaoButton('카카오로 시작하기')}
+<p class="meta">처음이라면 이 버튼으로 바로 가입돼요.<br>카카오 계정의 별명, 프로필 사진, 이메일을 받아요.</p>
+<details><summary>개인정보 처리방침</summary><div class="privacy">${PRIVACY}</div></details></section>`},
 
 form(){const e=ev(S.eid),p=(S.me&&S.me.profile)||{};
 const f=(k,t,extra='')=>`<label class="f">${t}<input id="${k}" name="${k}" value="${h(p[k])}" required ${extra}></label>`;
