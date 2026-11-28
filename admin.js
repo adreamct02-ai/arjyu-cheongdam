@@ -53,9 +53,9 @@ if(!owner||m.isOwner||m.isMe)return '';
 if(S.promoting===m.uid)return `<p class="err">${m.isAdmin?`${h(title)}님의 운영자 권한을 해제할까요?`:`${h(title)}님을 운영자로 추가할까요? 운영자는 모든 신청자의 이름과 연락처를 보고, 일정과 신청, 회원 정보를 바꾸거나 지울 수 있어요.`}</p><div class="row"><button data-opyes="${h(m.uid)}:${m.isAdmin?'off':'on'}">${m.isAdmin?'네, 해제할게요':'네, 추가할게요'}</button><button class="text" data-opno="1">그대로 두기</button></div>`;
 return `<div><button data-op="${h(m.uid)}">${m.isAdmin?'운영자 해제':'운영자로 추가'}</button></div>`}
 
-function memberCard(m,owner){const title=m.name||m.nickname||'이름 없음';
+function memberCard(m,owner){const title=(m.isAdmin?m.nickname:m.name||m.nickname)||'이름 없음';
 return `<article class="card stack"><div><div class="row"><h3 style="margin-right:auto">${h(title)}</h3>${m.isAdmin?`<span class="pill ok">${m.isOwner?'대표':'운영자'}</span>`:''}</div>
-<p class="meta">${m.name&&m.nickname&&m.name!==m.nickname?`카카오 별명 ${h(m.nickname)}<br>`:''}가입 ${h(m.joined)} · 마지막 이용 ${h(m.lastUsed)}<br>${m.phone?`${h(m.phone)} · ${h(m.region)} · ${h(m.birthYear)}년생`:'아직 신청서를 쓴 적이 없어요'}<br>참여 ${m.visits}회 · 후기 ${m.reviews}개 · 신청 ${m.applied}건${!m.isAdmin&&m.visits>=NEED&&m.reviews>=1?' · 모임 열기 가능':''}</p></div>
+<p class="meta">${!m.isAdmin&&m.name&&m.nickname&&m.name!==m.nickname?`카카오 별명 ${h(m.nickname)}<br>`:''}가입 ${h(m.joined)} · 마지막 이용 ${h(m.lastUsed)}${m.isAdmin?'':`<br>${m.phone?`${h(m.phone)} · ${h(m.region)} · ${h(m.birthYear)}년생`:'아직 신청서를 쓴 적이 없어요'}<br>참여 ${m.visits}회 · 후기 ${m.reviews}개 · 신청 ${m.applied}건${m.visits>=NEED&&m.reviews>=1?' · 모임 열기 가능':''}`}</p></div>
 ${operatorControls(m,title,owner)}${m.isAdmin?'':S.removing===m.uid?`<p class="err">${h(title)}님의 정보, 신청 내역, 후기, 기록과 로그인 계정을 모두 지울까요? 되돌릴 수 없어요.</p><div class="row"><button data-removeyes="${h(m.uid)}">네, 지울게요</button><button class="text" data-removeno="1">그대로 두기</button></div>`:`<div><button class="text" data-remove="${h(m.uid)}">회원 삭제</button></div>`}</article>`}
 
 function membersTab(){
