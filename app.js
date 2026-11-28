@@ -1,7 +1,7 @@
 if(window.top!==window.self){document.documentElement.textContent='';throw new Error('framed')}
 const PAGE=window.PAGE||{admin:false};
 const S={view:'home',eid:null,status:'loading',notice:'',events:[],reviews:[],me:null,apps:[],asking:null,saved:null,leaving:false,
-tab:'apps',group:'wait',members:null,dropping:null,editing:null,deleting:null,removing:null,done:''};
+tab:'apps',group:'wait',members:null,dropping:null,promoting:null,chat:null,chatReady:false,editing:null,deleting:null,removing:null,done:''};
 const DM='https://www.instagram.com/arzu_raon';
 const dmLink=`<a href="${DM}" target="_blank" rel="noopener noreferrer">인스타그램 @arzu_raon</a>`;
 // 대상은 한국(세는) 나이 21~45세. 태어난 연도 범위는 해마다 하나씩 올라간다.
@@ -34,7 +34,7 @@ login_required:'로그인이 만료됐어요. 다시 로그인해 주세요.',co
 event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',cancel_closed:'취소 기한(모임 2일 전)이 지났어요. 참여가 어려우면 DM 주세요.',age_out:'신청할 수 있는 태어난 연도가 아니에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
 not_eligible:'모임 3회 참여와 후기 1개가 필요해요.',past_date:'지난 날짜는 올릴 수 없어요.',bad_transition:'이미 상태가 바뀐 신청이에요. 화면을 새로 불러왔어요.',
 not_yet:'참석 확인은 모임 날짜부터 할 수 있어요.',cap_below_taken:'모집 인원은 확정된 인원보다 적을 수 없어요.',not_found:'이미 없어진 항목이에요. 화면을 새로 불러왔어요.',
-still_active:'대기·확정 중인 신청은 거절한 뒤에 지울 수 있어요.',bad_action:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',unauthorized:'운영자 계정만 할 수 있어요.',admin_account:'운영자 계정은 여기서 삭제할 수 없어요.'};
+still_active:'대기·확정 중인 신청은 거절한 뒤에 지울 수 있어요.',owner_only:'대표만 할 수 있어요.',bad_chat_url:'카카오 오픈채팅 주소(https://open.kakao.com/...)만 저장할 수 있어요.',bad_action:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',unauthorized:'운영자 계정만 할 수 있어요.',admin_account:'운영자 계정은 여기서 삭제할 수 없어요.'};
 const explain=e=>ERRORS[e&&e.code]||'처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.';
 // 만료됐거나 삭제된 계정
 const lostLogin=e=>!!e&&(e.code==='login_required'||String(e.code).includes('club_profiles_user_id_fkey'));
@@ -44,6 +44,10 @@ const day=d=>'일월화수목금토'[new Date(d+'T00:00').getDay()];
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const ev=id=>S.events.find(e=>e.id===id);
 const left=e=>Math.max(0,e.cap-e.taken);
+const CHAT=/^https:\/\/open\.kakao\.com\/[A-Za-z0-9/_-]{1,150}$/;
+const confirmed=()=>myApps().some(a=>a.status==='attended'||(a.status==='ok'&&!a.event.deleted));
+// 주소를 읽는 기능이 서버에 아직 없으면 ready=false
+const fetchChat=()=>rpc('club_chat').then(url=>({ready:true,url:url&&CHAT.test(url)?url:null}),e=>{if(e.status===404)return{ready:false,url:null};throw e});
 const addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
 // 참여 확정은 모임 2일 전까지만 직접 취소한다. 서버도 같은 규칙을 확인한다.
 const cancelClosed=a=>a.status==='ok'&&a.event.date<addDays(today(),2);
@@ -76,7 +80,7 @@ ${notice()}<h2 style="margin-bottom:12px">다가오는 일정</h2><div class="li
 ${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class="stack">${S.reviews.map(r=>`<article class="card"><p>${h(r.review)}</p><p class="meta" style="margin-top:8px">${h(r.name)} · ${h(r.title)}</p></article>`).join('')}</div>`:''}
 <section class="guide"><h2>모임 안내</h2>
 <details><summary>참여 대상</summary><p>${WHO}</p></details>
-<details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 확인한 뒤 승인해요. 참가비는 없어요. 신청 결과는 '내 프로필'에서 볼 수 있어요.</p></details>
+<details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 확인한 뒤 승인해요. 참가비는 없어요. 신청 결과는 '내 프로필'에서 볼 수 있고, 참여가 확정되면 그곳에서 카톡방을 안내해요.</p></details>
 <details><summary>준비물</summary><p>편한 마음으로 오시면 돼요. 따로 준비할 것이 있는 모임은 미리 알려 드려요.</p></details>
 <details><summary>사진 촬영</summary><p>모임 중 사진을 촬영해 SNS에 게시해요. 사진은 얼굴이 나오지 않게 올려요. 내가 나온 사진은 DM으로 삭제를 요청할 수 있어요.</p></details>
 <details><summary>취소 방법</summary><p>'내 프로필'에서 신청을 취소할 수 있어요. 참여가 확정된 모임은 2일 전까지 취소할 수 있고, 그 뒤에는 DM 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있어요.</p></details>
@@ -118,10 +122,11 @@ ${sel('exp','참여 경험',['처음','재참여'])}
 <p class="err" id="formErr" role="alert"></p>
 <button class="main" type="submit">신청서 보내기</button></form>`},
 
-done(){return `<section class="card stack"><h2>신청서를 보냈어요</h2><p>${pill('wait')}</p><p>운영자가 확인하고 승인하면 참여가 확정돼요. 결과는 '내 프로필'에서 볼 수 있어요.</p><button class="main" data-go="my">내 프로필 보기</button></section>`},
+done(){return `<section class="card stack"><h2>신청서를 보냈어요</h2><p>${pill('wait')}</p><p>운영자가 확인하고 승인하면 참여가 확정돼요. 결과는 '내 프로필'에서 볼 수 있어요.</p><p>참여가 확정되면 '내 프로필'에서 <b>카톡방 입장 안내</b>를 해 드려요. 확정을 확인한 뒤 들어와 주세요.</p><button class="main" data-go="my">내 프로필 보기</button></section>`},
 
 my(){const l=myApps(),n=S.me.visits,r=S.me.reviews,hosted=S.me.hosted,name=(S.me.profile&&S.me.profile.name)||'회원';
 return `${notice()}<h2 style="margin-bottom:12px">내 프로필</h2><div class="stack">
+${confirmed()?`<section class="card stack chatroom"><h3>참여 확정자 카톡방</h3>${S.chat?`<p>참여가 확정됐어요. 카톡방에 들어와 주세요.</p><a class="wide kakao" href="${h(S.chat)}" target="_blank" rel="noopener noreferrer">카톡방 들어가기</a><p class="meta">이 주소는 다른 사람에게 공유하지 말아 주세요.</p>`:'<p class="meta">카톡방 주소는 준비되면 여기에서 안내해 드려요.</p>'}</section>`:''}
 <section class="card stack"><p class="meta">${h(name)}님의 모임 참여</p><p class="count"><strong>${n}</strong>회</p>
 <div class="bar" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>
 <ul class="todo"><li class="${n>=NEED?'done':''}">모임 ${NEED}회 참여 <b>${Math.min(n,NEED)} / ${NEED}</b></li><li class="${r?'done':''}">후기 1개 작성 <b>${Math.min(r,1)} / 1</b></li></ul>
@@ -153,7 +158,8 @@ drafts.forEach(([id,v])=>{const t=$('#'+id);if(t)t.value=v})}
 // 서버에서 읽어 오기. admin.js 는 이 함수를 운영자용으로 바꾼다.
 let loadData=async()=>{
 const[pub,me]=await Promise.all([rpc('club_public'),signedIn()?rpc('club_me'):null]);
-return()=>{S.events=pub.events;S.reviews=pub.reviews;S.me=me}};
+const chat=me&&me.apps.some(a=>a.status==='ok'||a.status==='attended')?await fetchChat():{ready:false,url:null};
+return()=>{S.events=pub.events;S.reviews=pub.reviews;S.me=me;S.chat=chat.url}};
 // 입력 중인 화면은 다시 그리지 않는다.
 let typing=()=>S.view==='form'||S.view==='host';
 let turn=0;
@@ -175,7 +181,7 @@ if(busy)return;busy=true;if(button)button.disabled=true;
 try{await work()}
 catch(e){
 if(lostLogin(e)){box.del(SESSION);S.me=null;S.view=PAGE.admin?'admin':'login';S.notice=ERRORS.login_required;await refresh();render();scrollTo(0,0)}
-else if(inForm&&$('#formErr'))$('#formErr').textContent=explain(e);
+else if(inForm&&button&&button.form&&button.form.querySelector('.formErr,#formErr'))button.form.querySelector('.formErr,#formErr').textContent=explain(e);
 else{await refresh();S.notice=explain(e);S.done='';render();scrollTo(0,0)}}
 finally{busy=false;if(button&&button.isConnected)button.disabled=false}}
 
@@ -202,11 +208,13 @@ if(t===all)boxes.forEach(x=>x.checked=all.checked);else all.checked=boxes.every(
 
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 const bad=[...f.querySelectorAll('[required]')].find(x=>x.type==='radio'?!f.querySelector(`[name="${x.name}"]:checked`):x.type==='checkbox'?!x.checked:!x.value.trim()||!x.checkValidity());
-if(bad){$('#formErr').textContent=bad.id==='birthYear'&&bad.value?`${BORN_TEXT}만 신청할 수 있어요. 태어난 연도 4자리를 적어 주세요.`:bad.type==='checkbox'?'필수 항목에 동의해 주세요.':`'${bad.type==='radio'?bad.closest('fieldset').querySelector('legend').textContent:bad.closest('label').firstChild.textContent.trim()}' 항목을 확인해 주세요.`;bad.focus();return}
-$('#formErr').textContent='';
+const err=f.querySelector('.formErr')||$('#formErr');
+if(bad){err.textContent=bad.id==='birthYear'&&bad.value?`${BORN_TEXT}만 신청할 수 있어요. 태어난 연도 4자리를 적어 주세요.`:bad.type==='checkbox'?'필수 항목에 동의해 주세요.':`'${bad.type==='radio'?bad.closest('fieldset').querySelector('legend').textContent:bad.closest('label').firstChild.textContent.trim()}' 항목을 확인해 주세요.`;bad.focus();return}
+err.textContent='';
 const data=new FormData(f);const val=k=>(data.has(k)?data.get(k):f.querySelector('#'+k).value).trim();
 const button=f.querySelector('button.main');
-if(f.id==='applyForm')act(button,async()=>{const p={event_id:S.eid,consent_privacy:true,consent_cancel:true,consent_photo:true};
+if(f.id==='chatForm')act(button,async()=>{await rpc('club_admin_set_chat',{p_url:val('chatUrl')});S.notice='';S.done='카톡방 주소를 저장했어요.';await refresh();render();scrollTo(0,0)},true);
+else if(f.id==='applyForm')act(button,async()=>{const p={event_id:S.eid,consent_privacy:true,consent_cancel:true,consent_photo:true};
 ['name','phone','birthYear','job','region','goal','source','exp'].forEach(k=>p[k==='birthYear'?'birth_year':k]=val(k));
 await rpc('club_apply',{p});go('done');refresh()},true);
 else{const p={title:val('title'),date:val('date'),time:val('time').slice(0,5),place:val('place'),cap:val('cap'),desc:val('desc')};

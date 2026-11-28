@@ -7,7 +7,8 @@ if(!signedIn())return()=>{S.me=null;S.events=[];S.apps=[]};
 const me=await rpc('club_me');
 // 회원 목록 기능이 서버에 아직 없으면(404) null 로 두고 나머지 화면은 그대로 쓴다.
 const[data,members]=me.isAdmin?await Promise.all([rpc('club_admin_data'),rpc('club_admin_members').catch(e=>{if(e.status===404)return null;throw e})]):[{events:[],apps:[]},null];
-return()=>{S.me=me;S.events=data.events;S.apps=data.apps;S.members=members}};
+const chat=me.isAdmin?await fetchChat():{ready:false,url:null};
+return()=>{S.me=me;S.events=data.events;S.apps=data.apps;S.members=members;S.chat=chat.url;S.chatReady=chat.ready}};
 // 일정 탭은 입력 중인 내용이 지워지지 않게 저절로 다시 그리지 않는다. 직접 누른 동작 뒤에는 그린다.
 typing=()=>!!(S.me&&S.me.isAdmin&&S.tab==='events'&&document.querySelector('#app form'));
 
@@ -32,6 +33,12 @@ if(e.pending)return `<article class="card stack"><div><span class="pill wait">�
 const past=e.date<today(),waiting=S.apps.filter(a=>a.eid===e.id&&(a.status==='wait'||a.status==='ok')).length;
 return `<article class="card row"><div style="margin-right:auto;min-width:0"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)} · 확정 ${e.taken} / ${e.cap}명${past?' · 지난 일정':e.open?'':' · 모집 마감'}</p></div><div class="row" style="flex-basis:100%">${S.deleting===e.id?`<p class="err" style="flex-basis:100%">이 일정을 삭제할까요? 대기·확정 신청 ${waiting}건은 '모임 취소'가 되고 되돌릴 수 없어요.${waiting?' 신청자에게 직접 알려 주세요.':''}${past?' 참석 확인을 아직 안 했다면 먼저 해 주세요.':''}</p><button data-delyes="${e.id}">네, 삭제할게요</button><button class="text" data-delno="1">그대로 두기</button>`:`${past?'':`<button data-toggle="${e.id}">${e.open?'모집 마감하기':'다시 모집하기'}</button>`}<button data-edit="${e.id}">수정</button><button data-del="${e.id}">삭제</button>`}</div></article>`}
 
+function chatCard(){
+if(!S.chatReady)return '';
+return `<form id="chatForm" class="card stack" novalidate><h3>확정자 카톡방</h3><p class="meta">참여가 확정된 회원의 '내 프로필'에만 보여요. 오픈채팅은 참여코드를 설정해 두면 더 안전해요.</p>
+<label class="f">카톡방 주소<input id="chatUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" maxlength="180" pattern="https://open\\.kakao\\.com/.+" placeholder="https://open.kakao.com/o/..." value="${h(S.chat)}" required></label>
+<p class="err formErr" role="alert"></p><button class="main">주소 저장</button>${S.chat?'<button type="button" class="text" data-chatclear="1">주소 지우기</button>':''}</form>`}
+
 function eventsTab(){
 const editing=S.editing&&ev(S.editing),now=today();
 const shown=S.events.filter(e=>!e.rejected&&!e.deleted);
@@ -39,39 +46,45 @@ const upcoming=shown.filter(e=>e.date>=now).sort((a,b)=>!!b.pending-!!a.pending)
 return (editing?`<form id="editForm" class="card stack" novalidate><h3>일정 수정</h3><p class="meta">날짜, 시간, 장소를 바꾸면 신청자에게 직접 알려 주세요.</p>
 ${eventFields(editing)}<p class="err" id="formErr" role="alert"></p><button class="main">수정 저장</button><button type="button" data-editoff="1">수정 그만두기</button></form>`:`<form id="eventForm" class="card stack" novalidate><h3>새 일정 올리기</h3>
 ${eventFields()}<p class="err" id="formErr" role="alert"></p><button class="main">일정 올리기</button></form>`)+
-upcoming.map(eventCard).join('')+(past.length?`<h3 class="step">지난 일정</h3>${past.map(eventCard).join('')}`:'')}
+chatCard()+upcoming.map(eventCard).join('')+(past.length?`<h3 class="step">지난 일정</h3>${past.map(eventCard).join('')}`:'')}
 
-function memberCard(m){const title=m.name||m.nickname||'이름 없음';
-return `<article class="card stack"><div><div class="row"><h3 style="margin-right:auto">${h(title)}</h3>${m.isAdmin?'<span class="pill ok">운영자</span>':''}</div>
+function operatorControls(m,title,owner){
+if(!owner||m.isOwner||m.isMe)return '';
+if(S.promoting===m.uid)return `<p class="err">${m.isAdmin?`${h(title)}님의 운영자 권한을 해제할까요?`:`${h(title)}님을 운영자로 추가할까요? 운영자는 모든 신청자의 이름과 연락처를 보고, 일정과 신청, 회원 정보를 바꾸거나 지울 수 있어요.`}</p><div class="row"><button data-opyes="${h(m.uid)}:${m.isAdmin?'off':'on'}">${m.isAdmin?'네, 해제할게요':'네, 추가할게요'}</button><button class="text" data-opno="1">그대로 두기</button></div>`;
+return `<div><button data-op="${h(m.uid)}">${m.isAdmin?'운영자 해제':'운영자로 추가'}</button></div>`}
+
+function memberCard(m,owner){const title=m.name||m.nickname||'이름 없음';
+return `<article class="card stack"><div><div class="row"><h3 style="margin-right:auto">${h(title)}</h3>${m.isAdmin?`<span class="pill ok">${m.isOwner?'대표':'운영자'}</span>`:''}</div>
 <p class="meta">${m.name&&m.nickname&&m.name!==m.nickname?`카카오 별명 ${h(m.nickname)}<br>`:''}가입 ${h(m.joined)} · 마지막 이용 ${h(m.lastUsed)}<br>${m.phone?`${h(m.phone)} · ${h(m.region)} · ${h(m.birthYear)}년생`:'아직 신청서를 쓴 적이 없어요'}<br>참여 ${m.visits}회 · 후기 ${m.reviews}개 · 신청 ${m.applied}건${!m.isAdmin&&m.visits>=NEED&&m.reviews>=1?' · 모임 열기 가능':''}</p></div>
-${m.isAdmin?'':S.removing===m.uid?`<p class="err">${h(title)}님의 정보, 신청 내역, 후기, 기록과 로그인 계정을 모두 지울까요? 되돌릴 수 없어요.</p><div class="row"><button data-removeyes="${h(m.uid)}">네, 지울게요</button><button class="text" data-removeno="1">그대로 두기</button></div>`:`<div><button class="text" data-remove="${h(m.uid)}">회원 삭제</button></div>`}</article>`}
+${operatorControls(m,title,owner)}${m.isAdmin?'':S.removing===m.uid?`<p class="err">${h(title)}님의 정보, 신청 내역, 후기, 기록과 로그인 계정을 모두 지울까요? 되돌릴 수 없어요.</p><div class="row"><button data-removeyes="${h(m.uid)}">네, 지울게요</button><button class="text" data-removeno="1">그대로 두기</button></div>`:`<div><button class="text" data-remove="${h(m.uid)}">회원 삭제</button></div>`}</article>`}
 
 function membersTab(){
 if(!S.members)return '<p class="card">회원 목록을 보려면 서버 업데이트가 필요해요.</p>';
-const users=S.members.filter(m=>!m.isAdmin),admins=S.members.filter(m=>m.isAdmin);
-return `<h3 class="step">가입 회원 ${users.length}명</h3>${users.length?users.map(memberCard).join(''):'<p class="card">아직 가입한 회원이 없어요.</p>'}
-<h3 class="step">운영자 ${admins.length}명</h3><p class="meta">운영자 계정은 여기서 삭제할 수 없어요. 신청 기록은 '신청 관리'에서 지워요.</p>${admins.map(memberCard).join('')}`}
+const users=S.members.filter(m=>!m.isAdmin),admins=S.members.filter(m=>m.isAdmin).sort((a,b)=>!!b.isOwner-!!a.isOwner);
+const owner=S.members.some(m=>m.isMe&&m.isOwner);
+return `<h3 class="step">운영자 ${admins.length}명</h3><p class="meta">${owner?'새 운영자는 먼저 이 홈페이지에 카카오로 한 번 로그인해야 해요. 그다음 아래 가입 회원에서 [운영자로 추가]를 눌러 주세요.':'운영자 추가와 해제는 대표만 할 수 있어요.'} 운영자 계정은 삭제할 수 없어요.</p>${admins.map(m=>memberCard(m,owner)).join('')}
+<h3 class="step">가입 회원 ${users.length}명</h3>${users.length?users.map(m=>memberCard(m,owner)).join(''):'<p class="card">아직 가입한 회원이 없어요.</p>'}`}
 
 V.admin=()=>{
 if(S.status==='loading')return '<p class="empty">불러오는 중이에요.</p>';
 if(S.status==='error')return `${notice()}<div class="empty stack"><p>불러오지 못했어요.</p><div><button data-retry="1">다시 불러오기</button></div></div>`;
 if(!S.me)return `${notice()}<section class="signin"><h2>아르쥬 청담 운영</h2><p class="signin-lead">운영자로 등록된 카카오 계정만<br>들어올 수 있어요.</p>${kakaoButton('카카오로 로그인')}</section>`;
 if(!S.me.isAdmin)return `<section class="gate stack"><h2>운영자 계정이 아니에요</h2><p class="meta">운영자로 등록된 카카오 계정으로 다시 로그인해 주세요.</p><button data-out="1">로그아웃</button><p><a href="index.html">고객 화면으로 가기</a></p></section>`;
-const tabs=[['apps','신청 관리'],['events','일정 관리'],['members','회원']];
+const tabs=[['apps','신청 관리'],['events','일정 관리'],['members','회원·운영자']];
 return `<h2>운영자 화면</h2><div class="row" style="margin:12px 0">${tabs.map(([k,t])=>`<button data-tab="${k}" aria-pressed="${S.tab===k}">${t}</button>`).join('')}<button class="text" data-reload="1">새로고침</button></div>${notice()}${S.done?`<p class="ok banner" role="status">${h(S.done)}</p>`:''}<div class="stack">${S.tab==='events'?eventsTab():S.tab==='members'?membersTab():appsTab()}</div>`};
 
 const draw=render;
 render=()=>{$('#nav').innerHTML=`<b>아르쥬 청담 · 운영</b>${S.me?'<a href="index.html">고객 화면</a><button class="text" data-out="1">로그아웃</button>':''}`;draw()};
 
 // 서버에 바꾼 뒤 다시 읽어 온다. 실패하면 act 가 이유를 보여 준다.
-const change=(b,name,args,message)=>act(b,async()=>{await rpc(name,args);S.deleting=null;S.removing=null;S.dropping=null;S.editing=null;S.notice='';S.done=message||'';const y=scrollY;await refresh();render();scrollTo(0,y)});
+const change=(b,name,args,message)=>act(b,async()=>{await rpc(name,args);S.deleting=null;S.removing=null;S.dropping=null;S.promoting=null;S.editing=null;S.notice='';S.done=message||'';const y=scrollY;await refresh();render();scrollTo(0,y)});
 const redraw=()=>{S.notice='';S.done='';render()};
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
 if(d.out)act(b,async()=>{await signOut();S.me=null;S.events=[];S.apps=[];redraw()});
 else if(d.reload)act(b,async()=>{S.notice='';S.done='';await refresh();render()});
 else if(!S.me||!S.me.isAdmin)return;
-else if(d.tab){S.tab=d.tab;S.editing=null;S.deleting=null;S.removing=null;S.dropping=null;redraw();refresh()}
+else if(d.tab){S.tab=d.tab;S.editing=null;S.deleting=null;S.removing=null;S.dropping=null;S.promoting=null;redraw();refresh()}
 else if(d.group){S.group=d.group;S.dropping=null;redraw()}
 else if(d.drop){S.dropping=+d.drop;redraw()}
 else if(d.dropno){S.dropping=null;redraw()}
@@ -84,7 +97,11 @@ else if(d.delyes)change(b,'club_admin_event_action',{p_event:+d.delyes,p_action:
 else if(d.toggle)change(b,'club_admin_event_action',{p_event:+d.toggle,p_action:'toggle'});
 else if(d.host){const[i,action]=d.host.split(':');change(b,'club_admin_event_action',{p_event:+i,p_action:action})}
 else if(d.set){const[i,s]=d.set.split(':');change(b,'club_admin_set_status',{p_app:+i,p_status:s})}
-else if(d.remove){S.removing=d.remove;redraw()}
+else if(d.chatclear)change(b,'club_admin_set_chat',{p_url:''},'카톡방 주소를 지웠어요.');
+else if(d.op){S.promoting=d.op;S.removing=null;redraw()}
+else if(d.opno){S.promoting=null;redraw()}
+else if(d.opyes){const[u,k]=d.opyes.split(':');change(b,'club_admin_set_operator',{p_user:u,p_on:k==='on'},k==='on'?'운영자로 추가했어요.':'운영자 권한을 해제했어요.')}
+else if(d.remove){S.removing=d.remove;S.promoting=null;redraw()}
 else if(d.removeno){S.removing=null;redraw()}
 else if(d.removeyes)change(b,'club_admin_delete_member',{p_user:d.removeyes},'회원 정보를 삭제했어요.')});
 
