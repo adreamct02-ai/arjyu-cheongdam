@@ -4,7 +4,7 @@ const S={view:'home',eid:null,status:'loading',notice:'',events:[],reviews:[],me
 tab:'apps',group:'wait',editing:null,deleting:null,removing:null,done:''};
 const DM='https://www.instagram.com/arzu_raon';
 const dmLink=`<a href="${DM}" target="_blank" rel="noopener noreferrer">인스타그램 @arzu_raon</a>`;
-const WHO='한국 나이(세는 나이) 20세 이상 45세 이하 여성 중, 자신을 위해 열심히 일하고 자기개발에 관심이 많은 분';
+const WHO='한국 나이(세는 나이) 21세 이상 45세 이하 여성 중, 자신을 위해 열심히 일하고 자기개발에 관심이 많은 분';
 const link=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 // 개인정보 안내(처리방침). 받는 정보나 이용하는 외부 서비스가 바뀌면 함께 고친다.
 const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정보만 받아요.</p>
@@ -89,7 +89,7 @@ return `<h2>${h(e.title)} 신청</h2><p class="meta" style="margin-bottom:16px">
 <h3 class="step">기본 정보</h3>
 ${f('name','이름','maxlength="20" autocomplete="name"')}${f('phone','연락처','type="tel" inputmode="tel" maxlength="13" pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}" placeholder="010-1234-5678" autocomplete="tel"')}
 <label class="f">성별<input id="gender" value="여성" readonly></label>
-${f('age',`나이 (한국 나이) <span class="meta">올해는 ${+today().slice(0,4)-44}~${+today().slice(0,4)-19}년생이 해당돼요.</span>`,'type="number" inputmode="numeric" min="20" max="45" step="1" placeholder="20~45"')}${f('job','하는 일','maxlength="60"')}${f('region','사는 지역','maxlength="60" placeholder="예: 서울 마포구"')}
+${f('age',`나이 (한국 나이) <span class="meta">올해는 ${+today().slice(0,4)-44}~${+today().slice(0,4)-20}년생이 해당돼요.</span>`,'type="number" inputmode="numeric" min="21" max="45" step="1" placeholder="21~45"')}${f('job','하는 일','maxlength="60"')}${f('region','사는 지역','maxlength="60" placeholder="예: 서울 마포구"')}
 <h3 class="step">모임 질문</h3>
 <label class="f">이 모임에서 얻어가고 싶은 점<textarea id="goal" name="goal" rows="4" maxlength="500" required></textarea></label>
 ${sel('source','알게 된 경로',['인스타그램','지인 추천','검색','블로그·카페','기타'])}
@@ -188,7 +188,7 @@ if(t===all)boxes.forEach(x=>x.checked=all.checked);else all.checked=boxes.every(
 
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 const bad=[...f.querySelectorAll('[required]')].find(x=>x.type==='radio'?!f.querySelector(`[name="${x.name}"]:checked`):x.type==='checkbox'?!x.checked:!x.value.trim()||!x.checkValidity());
-if(bad){$('#formErr').textContent=bad.id==='age'&&bad.value?'한국 나이 20세 이상 45세 이하만 신청할 수 있어요.':bad.type==='checkbox'?'필수 항목에 동의해 주세요.':`'${bad.type==='radio'?bad.closest('fieldset').querySelector('legend').textContent:bad.closest('label').firstChild.textContent.replace(' (한국 나이)','').trim()}' 항목을 확인해 주세요.`;bad.focus();return}
+if(bad){$('#formErr').textContent=bad.id==='age'&&bad.value?'한국 나이 21세 이상 45세 이하만 신청할 수 있어요.':bad.type==='checkbox'?'필수 항목에 동의해 주세요.':`'${bad.type==='radio'?bad.closest('fieldset').querySelector('legend').textContent:bad.closest('label').firstChild.textContent.replace(' (한국 나이)','').trim()}' 항목을 확인해 주세요.`;bad.focus();return}
 $('#formErr').textContent='';
 const data=new FormData(f);const val=k=>(data.has(k)?data.get(k):f.querySelector('#'+k).value).trim();
 const button=f.querySelector('button.main');
