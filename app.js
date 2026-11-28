@@ -4,11 +4,15 @@ const S={view:'home',eid:null,status:'loading',notice:'',events:[],reviews:[],me
 tab:'apps',group:'wait',editing:null,deleting:null,removing:null,done:''};
 const DM='https://www.instagram.com/arzu_raon';
 const dmLink=`<a href="${DM}" target="_blank" rel="noopener noreferrer">인스타그램 @arzu_raon</a>`;
-const WHO='한국 나이(세는 나이) 21세 이상 45세 이하 여성 중, 자신을 위해 열심히 일하고 자기개발에 관심이 많은 분';
+// 대상은 한국(세는) 나이 21~45세. 태어난 연도 범위는 해마다 하나씩 올라간다.
+const YEAR=+new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',year:'numeric'}).format(new Date());
+const BORN={from:YEAR-44,to:YEAR-20};
+const BORN_TEXT=`${BORN.from}~${BORN.to}년생`;
+const WHO=`${BORN_TEXT} 여성 중, 자신을 위해 열심히 일하고 자기개발에 관심이 많은 분`;
 const link=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 // 개인정보 안내(처리방침). 받는 정보나 이용하는 외부 서비스가 바뀌면 함께 고친다.
 const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정보만 받아요.</p>
-<p><b>받는 정보</b> 로그인 계정 정보(카카오가 알려 주는 계정 식별값, 별명, 프로필 사진, 이메일), 이름, 연락처, 성별, 나이, 하는 일, 사는 지역, 알게 된 경로, 참여 경험, 신청서 답변, 동의 기록, 신청·참여 기록, 후기와 개인 기록. 서비스를 이용하면 접속 기록(IP 주소, 접속 시각 등)이 자동으로 남아요.</p>
+<p><b>받는 정보</b> 로그인 계정 정보(카카오가 알려 주는 계정 식별값, 별명, 프로필 사진, 이메일), 이름, 연락처, 성별, 태어난 연도, 하는 일, 사는 지역, 알게 된 경로, 참여 경험, 신청서 답변, 동의 기록, 신청·참여 기록, 후기와 개인 기록. 서비스를 이용하면 접속 기록(IP 주소, 접속 시각 등)이 자동으로 남아요.</p>
 <p><b>이용 목적</b> 회원 확인, 참여 대상 확인, 신청 확인과 승인, 모임 안내, 참여 기록 관리, 서비스 보안</p>
 <p><b>보유 기간</b> 탈퇴하거나 삭제를 요청할 때까지. 마지막 이용 후 1년이 지나면 자동으로 삭제해요.</p>
 <p><b>삭제 방법</b> 탈퇴, 삭제 요청, 보유 기간 만료 때 지체 없이 데이터베이스에서 지워요. 이용하는 서비스 업체의 접속 기록과 백업은 업체의 정책에 따라 지워져요.</p>
@@ -27,7 +31,7 @@ const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정�
 <p class="meta">시행일: 2026년 11월 28일</p>`;
 const ERRORS={network:'인터넷 연결을 확인하고 다시 시도해 주세요.',storage:'브라우저에 저장할 수 없어요. 개인정보 보호 모드를 끄고 다시 시도해 주세요.',
 login_required:'로그인이 만료됐어요. 다시 로그인해 주세요.',consent_required:'필수 항목에 동의해 주세요.',event_closed:'모집이 끝난 일정이에요.',own_event:'내가 여는 모임에는 신청할 수 없어요.',
-event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
+event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',age_out:'신청할 수 있는 태어난 연도가 아니에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
 not_eligible:'모임 3회 참여와 후기 1개가 필요해요.',past_date:'지난 날짜는 올릴 수 없어요.',bad_transition:'이미 상태가 바뀐 신청이에요. 화면을 새로 불러왔어요.',
 not_yet:'참석 확인은 모임 날짜부터 할 수 있어요.',cap_below_taken:'모집 인원은 확정된 인원보다 적을 수 없어요.',not_found:'이미 없어진 항목이에요. 화면을 새로 불러왔어요.',
 bad_action:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',unauthorized:'운영자 계정만 할 수 있어요.',admin_account:'운영자 계정은 여기서 삭제할 수 없어요.'};
@@ -94,7 +98,8 @@ return `<h2>${h(e.title)} 신청</h2><p class="meta" style="margin-bottom:16px">
 <h3 class="step">기본 정보</h3>
 ${f('name','이름','maxlength="20" autocomplete="name"')}${f('phone','연락처','type="tel" inputmode="tel" maxlength="13" pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}" placeholder="010-1234-5678" autocomplete="tel"')}
 <label class="f">성별<input id="gender" value="여성" readonly></label>
-${f('age',`나이 (한국 나이) <span class="meta">올해는 ${+today().slice(0,4)-44}~${+today().slice(0,4)-20}년생이 해당돼요.</span>`,'type="number" inputmode="numeric" min="21" max="45" step="1" placeholder="21~45"')}${f('job','하는 일','maxlength="60"')}${f('region','사는 지역','maxlength="60" placeholder="예: 서울 마포구"')}
+${f('birthYear',`태어난 연도 <span class="meta">${BORN_TEXT}이 신청할 수 있어요.</span>`,`type="number" inputmode="numeric" min="${BORN.from}" max="${BORN.to}" step="1" placeholder="예: 2002"`)}
+${f('job','하는 일','maxlength="60"')}${f('region','사는 지역','maxlength="60" placeholder="예: 서울 마포구"')}
 <h3 class="step">모임 질문</h3>
 <label class="f">이 모임에서 얻어가고 싶은 점<textarea id="goal" name="goal" rows="4" maxlength="500" required></textarea></label>
 ${sel('source','알게 된 경로',['인스타그램','지인 추천','검색','블로그·카페','기타'])}
@@ -193,12 +198,12 @@ if(t===all)boxes.forEach(x=>x.checked=all.checked);else all.checked=boxes.every(
 
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 const bad=[...f.querySelectorAll('[required]')].find(x=>x.type==='radio'?!f.querySelector(`[name="${x.name}"]:checked`):x.type==='checkbox'?!x.checked:!x.value.trim()||!x.checkValidity());
-if(bad){$('#formErr').textContent=bad.id==='age'&&bad.value?'한국 나이 21세 이상 45세 이하만 신청할 수 있어요.':bad.type==='checkbox'?'필수 항목에 동의해 주세요.':`'${bad.type==='radio'?bad.closest('fieldset').querySelector('legend').textContent:bad.closest('label').firstChild.textContent.replace(' (한국 나이)','').trim()}' 항목을 확인해 주세요.`;bad.focus();return}
+if(bad){$('#formErr').textContent=bad.id==='birthYear'&&bad.value?`${BORN_TEXT}만 신청할 수 있어요. 태어난 연도 4자리를 적어 주세요.`:bad.type==='checkbox'?'필수 항목에 동의해 주세요.':`'${bad.type==='radio'?bad.closest('fieldset').querySelector('legend').textContent:bad.closest('label').firstChild.textContent.trim()}' 항목을 확인해 주세요.`;bad.focus();return}
 $('#formErr').textContent='';
 const data=new FormData(f);const val=k=>(data.has(k)?data.get(k):f.querySelector('#'+k).value).trim();
 const button=f.querySelector('button.main');
 if(f.id==='applyForm')act(button,async()=>{const p={event_id:S.eid,consent_privacy:true,consent_cancel:true,consent_photo:true};
-['name','phone','age','job','region','goal','source','exp'].forEach(k=>p[k]=val(k));
+['name','phone','birthYear','job','region','goal','source','exp'].forEach(k=>p[k==='birthYear'?'birth_year':k]=val(k));
 await rpc('club_apply',{p});go('done');refresh()},true);
 else{const p={title:val('title'),date:val('date'),time:val('time').slice(0,5),place:val('place'),cap:val('cap'),desc:val('desc')};
 if(f.id==='hostForm')act(button,async()=>{await rpc('club_host_event',{p});go('my')},true);

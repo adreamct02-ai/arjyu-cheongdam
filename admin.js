@@ -22,7 +22,7 @@ if(a.status==='wait')actions=`<div class="row">${approve}${reject}</div>`;
 else if(a.status==='ok')actions=`${e.date<=today()?`<button class="main" data-set="${a.id}:attended">참석 확인 (참여 1회 인정)</button>`:'<p class="meta">참석 확인은 모임 날짜부터 할 수 있어요.</p>'}<div class="row" style="margin-top:8px">${reject}</div>`;
 else if(a.status==='no')actions=`<div class="row">${approve}</div>`;
 return `<article class="card"><div class="row"><h3 style="margin-right:auto">${h(a.name)}</h3>${pill(a.status)}</div><p class="meta">${h(e.title)} · ${h(e.date)}</p>
-<dl><dt>연락처</dt><dd>${h(a.phone)}</dd><dt>성별 / 한국 나이</dt><dd>여성 / ${h(a.age)}</dd><dt>하는 일</dt><dd>${h(a.job)}</dd><dt>사는 지역</dt><dd>${h(a.region)}</dd><dt>얻어가고 싶은 점</dt><dd>${h(a.goal)}</dd><dt>알게 된 경로</dt><dd>${h(a.source)}</dd><dt>참여 경험</dt><dd>${h(a.exp)}</dd><dt>사진 동의</dt><dd>${a.photo?'동의 (얼굴이 나오지 않게 게시)':'동의 기록 없음'}</dd>${a.review?`<dt>후기</dt><dd>${h(a.review)}</dd>`:''}</dl>${actions}</article>`}
+<dl><dt>연락처</dt><dd>${h(a.phone)}</dd><dt>성별</dt><dd>여성</dd><dt>태어난 연도</dt><dd>${h(a.birthYear)}년생 (한국 나이 ${h(a.age)})</dd><dt>하는 일</dt><dd>${h(a.job)}</dd><dt>사는 지역</dt><dd>${h(a.region)}</dd><dt>얻어가고 싶은 점</dt><dd>${h(a.goal)}</dd><dt>알게 된 경로</dt><dd>${h(a.source)}</dd><dt>참여 경험</dt><dd>${h(a.exp)}</dd><dt>사진 동의</dt><dd>${a.photo?'동의 (얼굴이 나오지 않게 게시)':'동의 기록 없음'}</dd>${a.review?`<dt>후기</dt><dd>${h(a.review)}</dd>`:''}</dl>${actions}</article>`}
 
 function appsTab(){
 const groups=[['wait','승인 대기',['wait']],['ok','참여 확정',['ok']],['attended','참여 완료',['attended']],['out','거절·취소',['no','cancel','gone']]];
