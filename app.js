@@ -76,7 +76,7 @@ return S.events.map(e=>{const a=mine(e.id),n=left(e),closed=!e.open||n===0;
 return `<article class="event"><div class="date"><span>${+e.date.slice(5,7)}월</span><strong>${+e.date.slice(8)}</strong><span>${day(e.date)}요일</span></div>
 <div style="min-width:0"><h3>${h(e.title)}</h3>${e.member?`<p class="meta" style="color:var(--gold)">회원이 여는 모임 · ${h(e.hostName)}</p>`:''}<p class="meta">${h(e.time)} · ${h(e.place)}</p><p style="margin:6px 0">${h(e.desc)}</p>
 <p class="meta">최소 ${e.min}명</p>
-<div class="row"><span class="meta" style="margin-right:auto">${closed?'모집 마감':`남은 자리 ${n}`}</span>
+<div class="row"><span class="meta" style="margin-right:auto">${e.taken?`참여 확정 ${e.taken}명 · `:''}${closed?'모집 마감':`남은 자리 ${n}`}</span>
 ${e.mine?'<span class="pill ok">내가 여는 모임</span>':a?pill(a.status):`<button class="main" data-apply="${e.id}" ${closed?'disabled':''}>${closed?'마감':'신청하기'}</button>`}</div></div></article>`}).join('')}
 
 const V={
