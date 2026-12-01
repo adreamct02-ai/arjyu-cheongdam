@@ -7,8 +7,8 @@ if(!signedIn())return()=>{S.me=null;S.events=[];S.apps=[]};
 const me=await rpc('club_me');
 // 회원 목록 기능이 서버에 아직 없으면(404) null 로 두고 나머지 화면은 그대로 쓴다.
 const[data,members]=me.isAdmin?await Promise.all([rpc('club_admin_data'),rpc('club_admin_members').catch(e=>{if(e.status===404)return null;throw e})]):[{events:[],apps:[]},null];
-const chat=me.isAdmin?await fetchChat():{ready:false,url:null};
-return()=>{S.me=me;S.events=data.events;S.apps=data.apps;S.members=members;S.chat=chat.url;S.chatReady=chat.ready}};
+const chat=me.isAdmin?await fetchChat():{ready:false,url:null,code:null};
+return()=>{S.me=me;S.events=data.events;S.apps=data.apps;S.members=members;S.chat=chat.url;S.chatCode=chat.code;S.chatReady=chat.ready}};
 // 일정 탭은 입력 중인 내용이 지워지지 않게 저절로 다시 그리지 않는다. 직접 누른 동작 뒤에는 그린다.
 typing=()=>!!(S.me&&S.me.isAdmin&&S.tab==='events'&&document.querySelector('#app form'));
 
@@ -29,15 +29,16 @@ const g=groups.find(x=>x[0]===S.group)||groups[0],list=S.apps.filter(a=>g[2].inc
 return `<div class="groups">${groups.map(([k,t,st])=>`<button data-group="${k}" aria-pressed="${g[0]===k}">${t}<b>${S.apps.filter(a=>st.includes(a.status)).length}</b></button>`).join('')}</div>`+(list.length?[...list].reverse().map(appCard).join(''):`<p class="card">'${g[1]}'에 해당하는 신청이 없어요.</p>`)}
 
 function eventCard(e){
-if(e.pending)return `<article class="card stack"><div><span class="pill wait">회원 모임 승인 대기</span><h3>${h(e.title)}</h3><p class="meta">${h(e.hostRealName)} · 참여 ${e.hostVisits}회<br>${h(e.date)} ${h(e.time)} · ${h(e.place)} · 모집 인원 ${e.cap}명</p><p>${h(e.desc)}</p></div><div class="row"><button class="main" data-host="${e.id}:host_yes">모임 승인</button><button data-host="${e.id}:host_no">거절</button></div></article>`;
+if(e.pending)return `<article class="card stack"><div><span class="pill wait">회원 모임 승인 대기</span><h3>${h(e.title)}</h3><p class="meta">${h(e.hostRealName)} · 참여 ${e.hostVisits}회<br>${h(e.date)} ${h(e.time)} · ${h(e.place)} · 최소 ${e.min}명 · 최대 ${e.cap}명</p><p>${h(e.desc)}</p></div><div class="row"><button class="main" data-host="${e.id}:host_yes">모임 승인</button><button data-host="${e.id}:host_no">거절</button></div></article>`;
 const past=e.date<today(),waiting=S.apps.filter(a=>a.eid===e.id&&(a.status==='wait'||a.status==='ok')).length;
-return `<article class="card row"><div style="margin-right:auto;min-width:0"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)} · 확정 ${e.taken} / ${e.cap}명${past?' · 지난 일정':e.open?'':' · 모집 마감'}</p></div><div class="row" style="flex-basis:100%">${S.deleting===e.id?`<p class="err" style="flex-basis:100%">이 일정을 삭제할까요? 대기·확정 신청 ${waiting}건은 '모임 취소'가 되고 되돌릴 수 없어요.${waiting?' 신청자에게 직접 알려 주세요.':''}${past?' 참석 확인을 아직 안 했다면 먼저 해 주세요.':''}</p><button data-delyes="${e.id}">네, 삭제할게요</button><button class="text" data-delno="1">그대로 두기</button>`:`${past?'':`<button data-toggle="${e.id}">${e.open?'모집 마감하기':'다시 모집하기'}</button>`}<button data-edit="${e.id}">수정</button><button data-del="${e.id}">삭제</button>`}</div></article>`}
+return `<article class="card row"><div style="margin-right:auto;min-width:0"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)} · 확정 ${e.taken}명 · 최소 ${e.min}명 · 최대 ${e.cap}명${past?' · 지난 일정':e.open?'':' · 모집 마감'}</p>${past?'':`<p class="meta" style="color:var(--gold)">${e.taken<e.min?`최소 인원까지 ${e.min-e.taken}명 더 필요해요.`:'최소 인원이 모였어요.'}</p>`}</div><div class="row" style="flex-basis:100%">${S.deleting===e.id?`<p class="err" style="flex-basis:100%">이 일정을 삭제할까요? 대기·확정 신청 ${waiting}건은 '모임 취소'가 되고 되돌릴 수 없어요.${waiting?' 신청자에게 직접 알려 주세요.':''}${past?' 참석 확인을 아직 안 했다면 먼저 해 주세요.':''}</p><button data-delyes="${e.id}">네, 삭제할게요</button><button class="text" data-delno="1">그대로 두기</button>`:`${past?'':`<button data-toggle="${e.id}">${e.open?'모집 마감하기':'다시 모집하기'}</button>`}<button data-edit="${e.id}">수정</button><button data-del="${e.id}">삭제</button>`}</div></article>`}
 
 function chatCard(){
 if(!S.chatReady)return '';
-return `<form id="chatForm" class="card stack" novalidate><h3>확정자 카톡방</h3><p class="meta">참여가 확정된 회원의 '내 프로필'에만 보여요. 오픈채팅은 참여코드를 설정해 두면 더 안전해요.</p>
+return `<form id="chatForm" class="card stack" novalidate><h3>확정자 카톡방</h3><p class="meta">참여가 확정된 회원의 '내 프로필'에만 보여요. 오픈채팅에 참여코드가 있으면 함께 적어 주세요.</p>
 <label class="f">카톡방 주소<input id="chatUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" maxlength="180" pattern="https://open\\.kakao\\.com/.+" placeholder="https://open.kakao.com/o/..." value="${h(S.chat)}" required></label>
-<p class="err formErr" role="alert"></p><button class="main">주소 저장</button>${S.chat?'<button type="button" class="text" data-chatclear="1">주소 지우기</button>':''}</form>`}
+<label class="f">참여코드 <span class="meta">없으면 비워 두세요.</span><input id="chatCode" autocapitalize="off" autocomplete="off" maxlength="20" value="${h(S.chatCode)}"></label>
+<p class="err formErr" role="alert"></p><button class="main">카톡방 정보 저장</button>${S.chat?'<button type="button" class="text" data-chatclear="1">주소 지우기</button>':''}</form>`}
 
 function eventsTab(){
 const editing=S.editing&&ev(S.editing),now=today();
@@ -97,7 +98,7 @@ else if(d.delyes)change(b,'club_admin_event_action',{p_event:+d.delyes,p_action:
 else if(d.toggle)change(b,'club_admin_event_action',{p_event:+d.toggle,p_action:'toggle'});
 else if(d.host){const[i,action]=d.host.split(':');change(b,'club_admin_event_action',{p_event:+i,p_action:action})}
 else if(d.set){const[i,s]=d.set.split(':');change(b,'club_admin_set_status',{p_app:+i,p_status:s})}
-else if(d.chatclear)change(b,'club_admin_set_chat',{p_url:''},'카톡방 주소를 지웠어요.');
+else if(d.chatclear)change(b,'club_admin_set_chat_info',{p_url:'',p_code:''},'카톡방 주소를 지웠어요.');
 else if(d.op){S.promoting=d.op;S.removing=null;redraw()}
 else if(d.opno){S.promoting=null;redraw()}
 else if(d.opyes){const[u,k]=d.opyes.split(':');change(b,'club_admin_set_operator',{p_user:u,p_on:k==='on'},k==='on'?'운영자로 추가했어요.':'운영자 권한을 해제했어요.')}

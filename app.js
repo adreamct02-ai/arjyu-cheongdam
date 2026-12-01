@@ -1,7 +1,7 @@
 if(window.top!==window.self){document.documentElement.textContent='';throw new Error('framed')}
 const PAGE=window.PAGE||{admin:false};
 const S={view:'home',eid:null,status:'loading',notice:'',events:[],reviews:[],me:null,apps:[],asking:null,saved:null,leaving:false,
-tab:'apps',group:'wait',members:null,dropping:null,promoting:null,chat:null,chatReady:false,editing:null,deleting:null,removing:null,done:''};
+tab:'apps',group:'wait',members:null,dropping:null,promoting:null,chat:null,chatCode:null,chatReady:false,editing:null,deleting:null,removing:null,done:''};
 const DM='https://www.instagram.com/arzu_raon';
 const dmLink=`<a href="${DM}" target="_blank" rel="noopener noreferrer">인스타그램 @arzu_raon</a>`;
 // 대상은 한국(세는) 나이 21~45세. 태어난 연도 범위는 해마다 하나씩 올라간다.
@@ -29,7 +29,11 @@ const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정�
 <p><b>개인정보 보호 담당·문의</b> 아르쥬 청담 라온팀, ${dmLink} DM</p>
 <p><b>피해 상담</b> 개인정보침해 신고센터 118, 개인정보분쟁조정위원회 1833-6972</p>
 <p class="meta">시행일: 2026년 11월 28일</p>`;
-const ERRORS={network:'인터넷 연결을 확인하고 다시 시도해 주세요.',storage:'브라우저에 저장할 수 없어요. 개인정보 보호 모드를 끄고 다시 시도해 주세요.',
+// 아르쥬 청담이 여는 모임의 비용 안내. 회원이 여는 모임에는 따로 붙이지 않는다.
+const FREE='샴페인 1병과 칵테일 무료';
+const ORDER='참석자 전체 합산 최소 7만원 주문';
+const COST=`참가비는 없고 샴페인 1병과 칵테일을 무료로 드려요. 음식·음료·술은 <b>참석자 전체를 합쳐 최소 7만원</b>을 주문해야 해요.`;
+const ERRORS={bad_min:'최소 인원은 1명 이상, 최대 인원 이하로 적어 주세요.',bad_chat_code:'참여코드는 20자까지 적을 수 있어요.',network:'인터넷 연결을 확인하고 다시 시도해 주세요.',storage:'브라우저에 저장할 수 없어요. 개인정보 보호 모드를 끄고 다시 시도해 주세요.',
 login_required:'로그인이 만료됐어요. 다시 로그인해 주세요.',consent_required:'필수 항목에 동의해 주세요.',event_closed:'모집이 끝난 일정이에요.',own_event:'내가 여는 모임에는 신청할 수 없어요.',
 event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',cancel_closed:'취소 기한(모임 2일 전)이 지났어요. 참여가 어려우면 DM 주세요.',age_out:'신청할 수 있는 태어난 연도가 아니에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
 not_eligible:'모임 3회 참여와 후기 1개가 필요해요.',past_date:'지난 날짜는 올릴 수 없어요.',bad_transition:'이미 상태가 바뀐 신청이에요. 화면을 새로 불러왔어요.',
@@ -47,7 +51,9 @@ const left=e=>Math.max(0,e.cap-e.taken);
 const CHAT=/^https:\/\/open\.kakao\.com\/[A-Za-z0-9/_-]{1,150}$/;
 const confirmed=()=>myApps().some(a=>a.status==='attended'||(a.status==='ok'&&!a.event.deleted));
 // 주소를 읽는 기능이 서버에 아직 없으면 ready=false
-const fetchChat=()=>rpc('club_chat').then(url=>({ready:true,url:url&&CHAT.test(url)?url:null}),e=>{if(e.status===404)return{ready:false,url:null};throw e});
+const missing=value=>e=>{if(e.status===404)return value;throw e};
+const fetchChat=()=>Promise.all([rpc('club_chat').then(url=>({ready:true,url:url&&CHAT.test(url)?url:null}),missing({ready:false,url:null})),
+rpc('club_chat_code').catch(missing(null))]).then(([chat,code])=>({...chat,code:chat.url?code:null}));
 const addDays=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
 // 참여 확정은 모임 2일 전까지만 직접 취소한다. 서버도 같은 규칙을 확인한다.
 const cancelClosed=a=>a.status==='ok'&&a.event.date<addDays(today(),2);
@@ -60,7 +66,7 @@ const LABEL={wait:['wait','승인 대기'],ok:['ok','참여 확정'],no:['no','�
 const pill=s=>`<span class="pill ${LABEL[s][0]}">${LABEL[s][1]}</span>`;
 const notice=()=>S.notice?`<p class="err banner" role="alert">${h(S.notice)}</p>`:'';
 
-const eventFields=(v={})=>`<label class="f">모임 이름<input id="title" maxlength="60" value="${h(v.title)}" required></label><label class="f">날짜<input id="date" type="date" value="${h(v.date)}" required></label><label class="f">시간<input id="time" type="time" value="${h(v.time)}" required></label><label class="f">장소<input id="place" maxlength="80" value="${h(v.place)}" required></label><label class="f">모집 인원<input id="cap" type="number" inputmode="numeric" min="1" max="100" value="${h(v.cap)}" required></label><label class="f">소개<textarea id="desc" rows="3" maxlength="500" required>${h(v.desc)}</textarea></label>`;
+const eventFields=(v={})=>`<label class="f">모임 이름<input id="title" maxlength="60" value="${h(v.title)}" required></label><label class="f">날짜<input id="date" type="date" value="${h(v.date)}" required></label><label class="f">시간<input id="time" type="time" value="${h(v.time)}" required></label><label class="f">장소<input id="place" maxlength="80" value="${h(v.place)}" required></label><label class="f">최소 인원<input id="min" type="number" inputmode="numeric" min="1" max="100" value="${h(v.min)}" placeholder="예: 5" required></label><label class="f">최대 인원<input id="cap" type="number" inputmode="numeric" min="1" max="100" value="${h(v.cap)}" placeholder="예: 10" required></label><label class="f">소개<textarea id="desc" rows="3" maxlength="500" required>${h(v.desc)}</textarea></label>`;
 
 const kakaoButton=text=>`<button class="kakao wide" data-login="1"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M12 3.5c-5.25 0-9.5 3.3-9.5 7.37 0 2.62 1.76 4.92 4.4 6.22l-.9 3.3c-.08.3.25.53.5.36l3.96-2.62c.5.07 1.02.1 1.54.1 5.25 0 9.5-3.3 9.5-7.36S17.25 3.5 12 3.5Z"/></svg>${text}</button>`;
 
@@ -70,8 +76,9 @@ if(S.status==='error')return '<div class="empty stack"><p>일정을 불러오지
 if(!S.events.length)return `<p class="empty">새 일정을 준비하고 있어요.<br>소식은 ${dmLink}에서 확인해 주세요.</p>`;
 return S.events.map(e=>{const a=mine(e.id),n=left(e),closed=!e.open||n===0;
 return `<article class="event"><div class="date"><span>${+e.date.slice(5,7)}월</span><strong>${+e.date.slice(8)}</strong><span>${day(e.date)}요일</span></div>
-<div style="min-width:0"><h3>${h(e.title)}</h3>${e.member?`<p class="meta" style="color:var(--gold)">회원이 여는 모임 · ${h(e.hostName)}</p>`:''}<p class="meta">${h(e.time)} · ${h(e.place)}</p><p style="margin:6px 0">${h(e.desc)}</p>
-<div class="row"><span class="meta" style="margin-right:auto">${closed?'모집 마감':`남은 자리 ${n} / ${e.cap}`}</span>
+<div style="min-width:0"><h3>${h(e.title)}</h3>${e.member?`<p class="meta" style="color:var(--gold)">회원이 여는 모임 · ${h(e.hostName)}</p>`:''}<p class="meta">${h(e.time)} · ${h(e.place)}</p><p style="margin:6px 0">${h(e.desc)}</p>${e.member?'':`<p class="meta">${FREE}<br>${ORDER}</p>`}
+<p class="meta">최소 ${e.min}명 · 최대 ${e.cap}명</p>
+<div class="row"><span class="meta" style="margin-right:auto">${closed?'모집 마감':`남은 자리 ${n}`}</span>
 ${e.mine?'<span class="pill ok">내가 여는 모임</span>':a?pill(a.status):`<button class="main" data-apply="${e.id}" ${closed?'disabled':''}>${closed?'마감':'신청하기'}</button>`}</div></div></article>`}).join('')}
 
 const V={
@@ -80,7 +87,8 @@ ${notice()}<h2 style="margin-bottom:12px">다가오는 일정</h2><div class="li
 ${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class="stack">${S.reviews.map(r=>`<article class="card"><p>${h(r.review)}</p><p class="meta" style="margin-top:8px">${h(r.name)} · ${h(r.title)}</p></article>`).join('')}</div>`:''}
 <section class="guide"><h2>모임 안내</h2>
 <details><summary>참여 대상</summary><p>${WHO}</p></details>
-<details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 확인한 뒤 승인해요. 참가비는 없어요. 신청 결과는 '내 프로필'에서 볼 수 있고, 참여가 확정되면 그곳에서 카톡방을 안내해요.</p></details>
+<details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 확인한 뒤 승인해요. 신청 결과는 '내 프로필'에서 볼 수 있고, 참여가 확정되면 그곳에서 카톡방을 안내해요.</p></details>
+<details><summary>비용과 혜택</summary><p>아르쥬 청담이 여는 모임은 ${COST}</p></details>
 <details><summary>준비물</summary><p>편한 마음으로 오시면 돼요. 따로 준비할 것이 있는 모임은 미리 알려 드려요.</p></details>
 <details><summary>사진 촬영</summary><p>모임 중 사진을 촬영해 SNS에 게시해요. 사진은 얼굴이 나오지 않게 올려요. 내가 나온 사진은 DM으로 삭제를 요청할 수 있어요.</p></details>
 <details><summary>취소 방법</summary><p>'내 프로필'에서 신청을 취소할 수 있어요. 참여가 확정된 모임은 2일 전까지 취소할 수 있고, 그 뒤에는 DM 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있어요.</p></details>
@@ -100,7 +108,7 @@ ${kakaoButton('카카오로 시작하기')}
 form(){const e=ev(S.eid),p=(S.me&&S.me.profile)||{};
 const f=(k,t,extra='')=>`<label class="f">${t}<input id="${k}" name="${k}" value="${h(p[k])}" required ${extra}></label>`;
 const sel=(k,t,o)=>`<fieldset><legend>${t}</legend><div class="chips">${o.map(x=>`<label><input type="radio" id="${k}-${o.indexOf(x)}" name="${k}" value="${x}" required><span>${x}</span></label>`).join('')}</div></fieldset>`;
-return `<h2>${h(e.title)} 신청</h2><p class="meta" style="margin-bottom:16px">${+e.date.slice(5,7)}월 ${+e.date.slice(8)}일 (${day(e.date)}) ${h(e.time)} · ${h(e.place)}<br>신청 후 운영자가 승인하면 참여가 확정돼요.<br>참여 대상: ${WHO}</p>
+return `<h2>${h(e.title)} 신청</h2><p class="meta" style="margin-bottom:16px">${+e.date.slice(5,7)}월 ${+e.date.slice(8)}일 (${day(e.date)}) ${h(e.time)} · ${h(e.place)}<br>신청 후 운영자가 승인하면 참여가 확정돼요.<br>모집 인원: 최소 ${e.min}명 · 최대 ${e.cap}명<br>참여 대상: ${WHO}</p>${e.member?'':`<p class="card" style="margin-bottom:16px">${COST}</p>`}
 <form id="applyForm" class="stack" novalidate>
 <h3 class="step">기본 정보</h3>
 ${f('name','이름','maxlength="20" autocomplete="name"')}${f('phone','연락처','type="tel" inputmode="tel" maxlength="13" pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}" placeholder="010-1234-5678" autocomplete="tel"')}
@@ -126,7 +134,7 @@ done(){return `<section class="card stack"><h2>신청서를 보냈어요</h2><p>
 
 my(){const l=myApps(),n=S.me.visits,r=S.me.reviews,hosted=S.me.hosted,name=(S.me.profile&&S.me.profile.name)||'회원';
 return `${notice()}<h2 style="margin-bottom:12px">내 프로필</h2><div class="stack">
-${confirmed()?`<section class="card stack chatroom"><h3>참여 확정자 카톡방</h3>${S.chat?`<p>참여가 확정됐어요. 카톡방에 들어와 주세요.</p><a class="wide kakao" href="${h(S.chat)}" target="_blank" rel="noopener noreferrer">카톡방 들어가기</a><p class="meta">이 주소는 다른 사람에게 공유하지 말아 주세요.</p>`:'<p class="meta">카톡방 주소는 준비되면 여기에서 안내해 드려요.</p>'}</section>`:''}
+${confirmed()?`<section class="card stack chatroom"><h3>참여 확정자 카톡방</h3>${S.chat?`<p>참여가 확정됐어요. 카톡방에 들어와 주세요.</p><a class="wide kakao" href="${h(S.chat)}" target="_blank" rel="noopener noreferrer">카톡방 들어가기</a>${S.chatCode?`<p>참여코드 <b class="code">${h(S.chatCode)}</b></p>`:''}<p class="meta">주소와 참여코드는 다른 사람에게 공유하지 말아 주세요.</p>`:'<p class="meta">카톡방 주소는 준비되면 여기에서 안내해 드려요.</p>'}</section>`:''}
 <section class="card stack"><p class="meta">${h(name)}님의 모임 참여</p><p class="count"><strong>${n}</strong>회</p>
 <div class="bar" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>
 <ul class="todo"><li class="${n>=NEED?'done':''}">모임 ${NEED}회 참여 <b>${Math.min(n,NEED)} / ${NEED}</b></li><li class="${r?'done':''}">후기 1개 작성 <b>${Math.min(r,1)} / 1</b></li></ul>
@@ -158,8 +166,8 @@ drafts.forEach(([id,v])=>{const t=$('#'+id);if(t)t.value=v})}
 // 서버에서 읽어 오기. admin.js 는 이 함수를 운영자용으로 바꾼다.
 let loadData=async()=>{
 const[pub,me]=await Promise.all([rpc('club_public'),signedIn()?rpc('club_me'):null]);
-const chat=me&&me.apps.some(a=>a.status==='ok'||a.status==='attended')?await fetchChat():{ready:false,url:null};
-return()=>{S.events=pub.events;S.reviews=pub.reviews;S.me=me;S.chat=chat.url}};
+const chat=me&&me.apps.some(a=>a.status==='ok'||a.status==='attended')?await fetchChat():{ready:false,url:null,code:null};
+return()=>{S.events=pub.events;S.reviews=pub.reviews;S.me=me;S.chat=chat.url;S.chatCode=chat.code}};
 // 입력 중인 화면은 다시 그리지 않는다.
 let typing=()=>S.view==='form'||S.view==='host';
 let turn=0;
@@ -213,11 +221,11 @@ if(bad){err.textContent=bad.id==='birthYear'&&bad.value?`${BORN_TEXT}만 신청�
 err.textContent='';
 const data=new FormData(f);const val=k=>(data.has(k)?data.get(k):f.querySelector('#'+k).value).trim();
 const button=f.querySelector('button.main');
-if(f.id==='chatForm')act(button,async()=>{await rpc('club_admin_set_chat',{p_url:val('chatUrl')});S.notice='';S.done='카톡방 주소를 저장했어요.';await refresh();render();scrollTo(0,0)},true);
+if(f.id==='chatForm')act(button,async()=>{await rpc('club_admin_set_chat_info',{p_url:val('chatUrl'),p_code:val('chatCode')});S.notice='';S.done='카톡방 정보를 저장했어요.';await refresh();render();scrollTo(0,0)},true);
 else if(f.id==='applyForm')act(button,async()=>{const p={event_id:S.eid,consent_privacy:true,consent_cancel:true,consent_photo:true};
 ['name','phone','birthYear','job','region','goal','source','exp'].forEach(k=>p[k==='birthYear'?'birth_year':k]=val(k));
 await rpc('club_apply',{p});go('done');refresh()},true);
-else{const p={title:val('title'),date:val('date'),time:val('time').slice(0,5),place:val('place'),cap:val('cap'),desc:val('desc')};
+else{const p={title:val('title'),date:val('date'),time:val('time').slice(0,5),place:val('place'),min:val('min'),cap:val('cap'),desc:val('desc')};
 if(f.id==='hostForm')act(button,async()=>{await rpc('club_host_event',{p});go('my')},true);
 else act(button,async()=>{const editing=f.id==='editForm';if(editing)p.id=String(S.editing);
 await rpc('club_admin_save_event',{p});S.editing=null;S.notice='';S.done=editing?'일정을 수정했어요.':'일정을 올렸어요.';f.reset();await refresh();render();scrollTo(0,0)},true)}});
