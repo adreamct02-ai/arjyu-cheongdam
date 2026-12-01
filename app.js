@@ -30,8 +30,6 @@ const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정�
 <p><b>피해 상담</b> 개인정보침해 신고센터 118, 개인정보분쟁조정위원회 1833-6972</p>
 <p class="meta">시행일: 2026년 11월 28일</p>`;
 // 아르쥬 청담이 여는 모임의 비용 안내. 회원이 여는 모임에는 따로 붙이지 않는다.
-const FREE='샴페인 1병과 칵테일 무료';
-const ORDER='참석자 전체 합산 최소 7만원 주문';
 const COST=`참가비는 없고 샴페인 1병과 칵테일을 무료로 드려요. 음식·음료·술은 <b>참석자 전체를 합쳐 최소 7만원</b>을 주문해야 해요.`;
 const ERRORS={bad_min:'최소 인원은 1명 이상, 최대 인원 이하로 적어 주세요.',bad_chat_code:'참여코드는 20자까지 적을 수 있어요.',network:'인터넷 연결을 확인하고 다시 시도해 주세요.',storage:'브라우저에 저장할 수 없어요. 개인정보 보호 모드를 끄고 다시 시도해 주세요.',
 login_required:'로그인이 만료됐어요. 다시 로그인해 주세요.',consent_required:'필수 항목에 동의해 주세요.',event_closed:'모집이 끝난 일정이에요.',own_event:'내가 여는 모임에는 신청할 수 없어요.',
@@ -76,8 +74,8 @@ if(S.status==='error')return '<div class="empty stack"><p>일정을 불러오지
 if(!S.events.length)return `<p class="empty">새 일정을 준비하고 있어요.<br>소식은 ${dmLink}에서 확인해 주세요.</p>`;
 return S.events.map(e=>{const a=mine(e.id),n=left(e),closed=!e.open||n===0;
 return `<article class="event"><div class="date"><span>${+e.date.slice(5,7)}월</span><strong>${+e.date.slice(8)}</strong><span>${day(e.date)}요일</span></div>
-<div style="min-width:0"><h3>${h(e.title)}</h3>${e.member?`<p class="meta" style="color:var(--gold)">회원이 여는 모임 · ${h(e.hostName)}</p>`:''}<p class="meta">${h(e.time)} · ${h(e.place)}</p><p style="margin:6px 0">${h(e.desc)}</p>${e.member?'':`<p class="meta">${FREE}<br>${ORDER}</p>`}
-<p class="meta">최소 ${e.min}명 · 최대 ${e.cap}명</p>
+<div style="min-width:0"><h3>${h(e.title)}</h3>${e.member?`<p class="meta" style="color:var(--gold)">회원이 여는 모임 · ${h(e.hostName)}</p>`:''}<p class="meta">${h(e.time)} · ${h(e.place)}</p><p style="margin:6px 0">${h(e.desc)}</p>
+<p class="meta">최소 ${e.min}명</p>
 <div class="row"><span class="meta" style="margin-right:auto">${closed?'모집 마감':`남은 자리 ${n}`}</span>
 ${e.mine?'<span class="pill ok">내가 여는 모임</span>':a?pill(a.status):`<button class="main" data-apply="${e.id}" ${closed?'disabled':''}>${closed?'마감':'신청하기'}</button>`}</div></div></article>`}).join('')}
 
