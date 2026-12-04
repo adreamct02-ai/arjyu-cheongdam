@@ -79,13 +79,21 @@ return `<article class="event"><div class="date"><span>${+e.date.slice(5,7)}월<
 <div class="row"><span class="meta" style="margin-right:auto">${e.taken?`참여 확정 ${e.taken}명 · `:''}${closed?'모집 마감':`남은 자리 ${n}`}</span>
 ${e.mine?'<span class="pill ok">내가 여는 모임</span>':a?pill(a.status):`<button class="main" data-apply="${e.id}" ${closed?'disabled':''}>${closed?'마감':'신청하기'}</button>`}</div></div></article>`}).join('')}
 
+// 승인 뒤 카톡방에 들어와야 신청이 마무리된다는 것을 첫 화면에서도 알려 준다.
+const coming=status=>myApps().some(a=>a.status===status&&!a.event.deleted&&a.event.date>=today());
+const MUST='참여가 승인되면 <b>“내 프로필”에 들어와 카톡방에 꼭 입장</b>해 주세요.';
+function roomGuide(){
+if(coming('ok'))return '<section class="card stack must"><h3>참여가 확정됐어요</h3><p><b>카톡방에 꼭 들어와 주세요.</b> 안 들어오면 안 돼요. 이미 들어오셨다면 괜찮아요.</p><button class="main" data-go="my">카톡방 입장하러 가기</button></section>';
+if(coming('wait'))return `<section class="card stack must"><h3>승인 대기 중이에요</h3><p>${MUST}</p><p class="meta">자동 알림은 가지 않아요. 다시 들어와서 확인해 주세요.</p><button class="main" data-go="my">승인 확인하기</button></section>`;
+return ''}
+
 const V={
-home(){return `<img class="photo" src="images/table.jpg" width="1179" height="1474" alt="접시와 유리잔이 차려진 모임 테이블"><header class="hero"><h1>아르쥬 청담</h1><p>자신을 위해 열심히 일하고<br>자기개발에 관심이 많은 여성들의 프라이빗 모임</p><p style="font-size:.82rem">모임 중 사진을 촬영해 SNS에 게시합니다.<br>사진은 얼굴이 나오지 않게 올립니다.</p></header>
+home(){return `${roomGuide()}<img class="photo" src="images/table.jpg" width="1179" height="1474" alt="접시와 유리잔이 차려진 모임 테이블"><header class="hero"><h1>아르쥬 청담</h1><p>자신을 위해 열심히 일하고<br>자기개발에 관심이 많은 여성들의 프라이빗 모임</p><p style="font-size:.82rem">모임 중 사진을 촬영해 SNS에 게시합니다.<br>사진은 얼굴이 나오지 않게 올립니다.</p></header>
 ${notice()}<h2 style="margin-bottom:12px">다가오는 일정</h2><div class="list">${eventList()}</div>
 ${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class="stack">${S.reviews.map(r=>`<article class="card"><p>${h(r.review)}</p><p class="meta" style="margin-top:8px">${h(r.name)} · ${h(r.title)}</p></article>`).join('')}</div>`:''}
 <section class="guide"><h2>모임 안내</h2>
 <details><summary>참여 대상</summary><p>${WHO}</p></details>
-<details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 확인한 뒤 승인해요. 신청 결과는 '내 프로필'에서 볼 수 있고, 참여가 확정되면 그곳에서 카톡방을 안내해요.</p></details>
+<details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 확인한 뒤 승인해요. ${MUST} 신청 결과는 '내 프로필'에서 볼 수 있고, 참여가 확정되면 그곳에서 카톡방을 안내해요.</p></details>
 <details><summary>비용과 혜택</summary><p>아르쥬 청담이 여는 모임은 ${COST}</p></details>
 <details><summary>준비물</summary><p>편한 마음으로 오시면 돼요. 따로 준비할 것이 있는 모임은 미리 알려 드려요.</p></details>
 <details><summary>사진 촬영</summary><p>모임 중 사진을 촬영해 SNS에 게시해요. 사진은 얼굴이 나오지 않게 올려요. 내가 나온 사진은 DM으로 삭제를 요청할 수 있어요.</p></details>
@@ -106,7 +114,7 @@ ${kakaoButton('카카오로 시작하기')}
 form(){const e=ev(S.eid),p=(S.me&&S.me.profile)||{};
 const f=(k,t,extra='')=>`<label class="f">${t}<input id="${k}" name="${k}" value="${h(p[k])}" required ${extra}></label>`;
 const sel=(k,t,o)=>`<fieldset><legend>${t}</legend><div class="chips">${o.map(x=>`<label><input type="radio" id="${k}-${o.indexOf(x)}" name="${k}" value="${x}" required><span>${x}</span></label>`).join('')}</div></fieldset>`;
-return `<h2>${h(e.title)} 신청</h2><p class="meta" style="margin-bottom:16px">${+e.date.slice(5,7)}월 ${+e.date.slice(8)}일 (${day(e.date)}) ${h(e.time)} · ${h(e.place)}<br>신청 후 운영자가 승인하면 참여가 확정돼요.<br>모집 인원: 최소 ${e.min}명 · 최대 ${e.cap}명<br>참여 대상: ${WHO}</p>${e.member?'':`<p class="card" style="margin-bottom:16px">${COST}</p>`}
+return `<h2>${h(e.title)} 신청</h2><p class="meta" style="margin-bottom:16px">${+e.date.slice(5,7)}월 ${+e.date.slice(8)}일 (${day(e.date)}) ${h(e.time)} · ${h(e.place)}<br>신청 후 운영자가 승인하면 참여가 확정돼요.<br>${MUST}<br>모집 인원: 최소 ${e.min}명 · 최대 ${e.cap}명<br>참여 대상: ${WHO}</p>${e.member?'':`<p class="card" style="margin-bottom:16px">${COST}</p>`}
 <form id="applyForm" class="stack" novalidate>
 <h3 class="step">기본 정보</h3>
 ${f('name','이름','maxlength="20" autocomplete="name"')}${f('phone','연락처','type="tel" inputmode="tel" maxlength="13" pattern="01[0-9]-?[0-9]{3,4}-?[0-9]{4}" placeholder="010-1234-5678" autocomplete="tel"')}
@@ -128,11 +136,14 @@ ${sel('exp','참여 경험',['처음','재참여'])}
 <p class="err" id="formErr" role="alert"></p>
 <button class="main" type="submit">신청서 보내기</button></form>`},
 
-done(){return `<section class="card stack"><h2>신청서를 보냈어요</h2><p>${pill('wait')}</p><p>운영자가 확인하고 승인하면 참여가 확정돼요. 결과는 '내 프로필'에서 볼 수 있어요.</p><p>참여가 확정되면 '내 프로필'에서 <b>카톡방 입장 안내</b>를 해 드려요. 확정을 확인한 뒤 들어와 주세요.</p><button class="main" data-go="my">내 프로필 보기</button></section>`},
+done(){return `<section class="card stack must"><h2>신청서를 보냈어요</h2><p>${pill('wait')}</p><p><b>아직 끝이 아니에요. 아래 순서를 꼭 지켜 주세요.</b></p>
+<ol class="steps"><li>운영자가 확인하고 <b>승인</b>할 때까지 기다려 주세요.</li><li>홈페이지에 다시 들어와 <b>'내 프로필'</b>에서 승인됐는지 확인해 주세요.</li><li>'내 프로필'의 <b>카톡방 입장 안내</b>를 보고 <b>카톡방에 꼭 들어와 주세요.</b> 안 들어오면 안 돼요.</li></ol>
+<p class="meta">승인 알림은 자동으로 가지 않아요.</p><button class="main" data-go="my">내 프로필 보기</button></section>`},
 
 my(){const l=myApps(),n=S.me.visits,r=S.me.reviews,hosted=S.me.hosted,name=(S.me.profile&&S.me.profile.name)||'회원';
 return `${notice()}<h2 style="margin-bottom:12px">내 프로필</h2><div class="stack">
-${confirmed()?`<section class="card stack chatroom"><h3>참여 확정자 카톡방</h3>${S.chat?`<p>참여가 확정됐어요. 카톡방에 들어와 주세요.</p><a class="wide kakao" href="${h(S.chat)}" target="_blank" rel="noopener noreferrer">카톡방 들어가기</a>${S.chatCode?`<p>참여코드 <b class="code">${h(S.chatCode)}</b></p>`:''}<p class="meta">주소와 참여코드는 다른 사람에게 공유하지 말아 주세요.</p>`:'<p class="meta">카톡방 주소는 준비되면 여기에서 안내해 드려요.</p>'}</section>`:''}
+${confirmed()?`<section class="card stack chatroom"><h3>참여 확정자 카톡방</h3>${S.chat?`<p><b>카톡방에 꼭 들어와 주세요.</b> 안 들어오면 안 돼요.</p><a class="wide kakao" href="${h(S.chat)}" target="_blank" rel="noopener noreferrer">카톡방 들어가기</a>${S.chatCode?`<p>참여코드 <b class="code">${h(S.chatCode)}</b></p>`:''}<p class="meta">주소와 참여코드는 다른 사람에게 공유하지 말아 주세요.</p>`:'<p class="meta">카톡방 주소는 준비되면 여기에서 안내해 드려요.</p>'}</section>`:''}
+${!coming('ok')&&coming('wait')?`<section class="card stack must"><h3>승인 대기 중이에요</h3><p>승인되면 <b>이 화면에 카톡방 안내가 생겨요. 꼭 들어와 주세요.</b></p><p class="meta">자동 알림은 가지 않아요. 다시 들어와서 확인해 주세요.</p></section>`:''}
 <section class="card stack"><p class="meta">${h(name)}님의 모임 참여</p><p class="count"><strong>${n}</strong>회</p>
 <div class="bar" aria-hidden="true">${[0,1,2].map(i=>`<i class="${i<n?'on':''}"></i>`).join('')}</div>
 <ul class="todo"><li class="${n>=NEED?'done':''}">모임 ${NEED}회 참여 <b>${Math.min(n,NEED)} / ${NEED}</b></li><li class="${r?'done':''}">후기 1개 작성 <b>${Math.min(r,1)} / 1</b></li></ul>
