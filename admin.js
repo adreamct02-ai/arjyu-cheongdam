@@ -12,6 +12,12 @@ return()=>{S.me=me;S.events=data.events;S.apps=data.apps;S.members=members;S.cha
 // 일정 탭은 입력 중인 내용이 지워지지 않게 저절로 다시 그리지 않는다. 직접 누른 동작 뒤에는 그린다.
 typing=()=>!!(S.me&&S.me.isAdmin&&S.tab==='events'&&document.querySelector('#app form'));
 
+// 본인 사진은 누를 때 한 장씩 불러온다.
+function faceView(a){
+if(!a.face)return '사진 없음';
+const url=S.faces[a.id];
+return url?`<img class="face" src="${h(url)}" alt="${h(a.name)}님 사진"><button class="text" data-facehide="${a.id}">사진 닫기</button>`:`<button data-face="${a.id}">사진 보기</button>`}
+
 function appCard(a){const e=ev(a.eid)||{title:'(없는 일정)',date:'',cap:0,taken:0,deleted:true};
 const full=e.deleted||left(e)===0;
 const approve=`<button class="main" data-set="${a.id}:ok" ${full?'disabled':''}>${e.deleted?'삭제된 일정':full?'자리 없음':'승인'}</button>`;
@@ -21,7 +27,7 @@ if(a.status==='wait')actions=`<div class="row">${approve}${reject}</div>`;
 else if(a.status==='ok')actions=`${e.date<=today()?`<button class="main" data-set="${a.id}:attended">참석 확인 (참여 1회 인정)</button>`:'<p class="meta">참석 확인은 모임 날짜부터 할 수 있어요.</p>'}<div class="row" style="margin-top:8px">${reject}</div>`;
 else if(a.status==='no')actions=`<div class="row">${approve}</div>`;
 return `<article class="card"><div class="row"><h3 style="margin-right:auto">${h(a.name)}</h3>${pill(a.status)}</div><p class="meta">${h(e.title)} · ${h(e.date)}</p>
-<dl><dt>연락처</dt><dd>${h(a.phone)}</dd><dt>성별</dt><dd>여성</dd><dt>태어난 연도</dt><dd>${h(a.birthYear)}년생 (한국 나이 ${h(a.age)})</dd><dt>하는 일</dt><dd>${h(a.job)}</dd><dt>사는 지역</dt><dd>${h(a.region)}</dd><dt>얻어가고 싶은 점</dt><dd>${h(a.goal)}</dd><dt>알게 된 경로</dt><dd>${h(a.source)}</dd><dt>참여 경험</dt><dd>${h(a.exp)}</dd><dt>사진 동의</dt><dd>${a.photo?'동의 (얼굴이 나오지 않게 게시)':'동의 기록 없음'}</dd>${a.review?`<dt>후기</dt><dd>${h(a.review)}</dd>`:''}</dl>${actions}${S.members&&!['wait','ok'].includes(a.status)?(S.dropping===a.id?`<p class="err">이 신청 기록을 지울까요? 이 신청의 후기와 개인 기록도 함께 지워지고${a.status==='attended'?' 참여 횟수도 줄어요.':''} 되돌릴 수 없어요.</p><div class="row"><button data-dropyes="${a.id}">네, 기록을 지울게요</button><button class="text" data-dropno="1">그대로 두기</button></div>`:`<div style="margin-top:8px;text-align:right"><button class="text" data-drop="${a.id}">기록 삭제</button></div>`):''}</article>`}
+<dl><dt>연락처</dt><dd>${h(a.phone)}</dd><dt>성별</dt><dd>여성</dd><dt>태어난 연도</dt><dd>${h(a.birthYear)}년생 (한국 나이 ${h(a.age)})</dd><dt>하는 일</dt><dd>${h(a.job)}</dd><dt>사는 지역</dt><dd>${h(a.region)}</dd><dt>얻어가고 싶은 점</dt><dd>${h(a.goal)}</dd><dt>알게 된 경로</dt><dd>${h(a.source)}</dd><dt>참여 경험</dt><dd>${h(a.exp)}</dd><dt>본인 사진</dt><dd>${faceView(a)}</dd><dt>SNS 사진 동의</dt><dd>${a.photo?'동의 (얼굴이 나오지 않게 게시)':'동의 기록 없음'}</dd>${a.review?`<dt>후기</dt><dd>${h(a.review)}</dd>`:''}</dl>${actions}${S.members&&!['wait','ok'].includes(a.status)?(S.dropping===a.id?`<p class="err">이 신청 기록을 지울까요? 이 신청의 후기와 개인 기록도 함께 지워지고${a.status==='attended'?' 참여 횟수도 줄어요.':''} 되돌릴 수 없어요.</p><div class="row"><button data-dropyes="${a.id}">네, 기록을 지울게요</button><button class="text" data-dropno="1">그대로 두기</button></div>`:`<div style="margin-top:8px;text-align:right"><button class="text" data-drop="${a.id}">기록 삭제</button></div>`):''}</article>`}
 
 function appsTab(){
 const groups=[['wait','승인 대기',['wait']],['ok','참여 확정',['ok']],['attended','참여 완료',['attended']],['out','거절·취소',['no','cancel','gone']]];
@@ -82,10 +88,12 @@ const change=(b,name,args,message)=>act(b,async()=>{await rpc(name,args);S.delet
 const redraw=()=>{S.notice='';S.done='';render()};
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-if(d.out)act(b,async()=>{await signOut();S.me=null;S.events=[];S.apps=[];redraw()});
+if(d.out)act(b,async()=>{await signOut();S.me=null;S.events=[];S.apps=[];S.faces={};redraw()});
 else if(d.reload)act(b,async()=>{S.notice='';S.done='';await refresh();render()});
 else if(!S.me||!S.me.isAdmin)return;
 else if(d.tab){S.tab=d.tab;S.editing=null;S.deleting=null;S.removing=null;S.dropping=null;S.promoting=null;redraw();refresh()}
+else if(d.face)act(b,async()=>{const id=+d.face,jpeg=await rpc('club_admin_photo',{p_app:id});if(jpeg)S.faces[id]='data:image/jpeg;base64,'+jpeg;S.notice=jpeg?'':'이미 지워진 사진이에요.';S.done='';if(!jpeg)await refresh();const y=scrollY;render();scrollTo(0,y)});
+else if(d.facehide){delete S.faces[+d.facehide];const y=scrollY;redraw();scrollTo(0,y)}
 else if(d.group){S.group=d.group;S.dropping=null;redraw()}
 else if(d.drop){S.dropping=+d.drop;redraw()}
 else if(d.dropno){S.dropping=null;redraw()}

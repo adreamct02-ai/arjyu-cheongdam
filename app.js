@@ -1,7 +1,7 @@
 if(window.top!==window.self){document.documentElement.textContent='';throw new Error('framed')}
 const PAGE=window.PAGE||{admin:false};
 const S={view:'home',eid:null,status:'loading',notice:'',events:[],reviews:[],me:null,apps:[],asking:null,saved:null,leaving:false,
-tab:'apps',group:'wait',members:null,dropping:null,promoting:null,chat:null,chatCode:null,chatReady:false,editing:null,deleting:null,removing:null,done:''};
+tab:'apps',group:'wait',members:null,dropping:null,promoting:null,chat:null,chatCode:null,chatReady:false,editing:null,deleting:null,removing:null,done:'',face:null,faces:{}};
 const DM='https://www.instagram.com/arzu_raon';
 const dmLink=`<a href="${DM}" target="_blank" rel="noopener noreferrer">인스타그램 @arzu_raon</a>`;
 // 대상은 한국(세는) 나이 21~45세. 태어난 연도 범위는 해마다 하나씩 올라간다.
@@ -12,9 +12,9 @@ const WHO=`${BORN_TEXT} 여성 중, 자신을 위해 열심히 일하고 자기�
 const link=(url,text)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${text}</a>`;
 // 개인정보 안내(처리방침). 받는 정보나 이용하는 외부 서비스가 바뀌면 함께 고친다.
 const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정보만 받아요.</p>
-<p><b>받는 정보</b> 로그인 계정 정보(카카오가 알려 주는 계정 식별값, 별명, 프로필 사진, 이메일), 이름, 연락처, 성별, 태어난 연도, 하는 일, 사는 지역, 알게 된 경로, 참여 경험, 신청서 답변, 동의 기록, 신청·참여 기록, 후기와 개인 기록. 서비스를 이용하면 접속 기록(IP 주소, 접속 시각 등)이 자동으로 남아요.</p>
-<p><b>이용 목적</b> 회원 확인, 참여 대상 확인, 신청 확인과 승인, 모임 안내, 참여 기록 관리, 서비스 보안</p>
-<p><b>보유 기간</b> 탈퇴하거나 삭제를 요청할 때까지. 마지막 이용 후 1년이 지나면 자동으로 삭제해요.</p>
+<p><b>받는 정보</b> 로그인 계정 정보(카카오가 알려 주는 계정 식별값, 별명, 프로필 사진, 이메일), 이름, 연락처, 성별, 태어난 연도, 하는 일, 사는 지역, 알게 된 경로, 참여 경험, 신청서 답변, 동의 기록, 신청·참여 기록, 후기와 개인 기록. 서비스를 이용하면 접속 기록(IP 주소, 접속 시각 등)이 자동으로 남아요. 신청할 때는 얼굴이 나온 본인 사진도 받아요.</p>
+<p><b>이용 목적</b> 회원 확인, 참여 대상 확인, 신청 확인과 승인(본인 사진은 참여 승인을 정할 때 확인), 모임 안내, 참여 기록 관리, 서비스 보안</p>
+<p><b>보유 기간</b> 탈퇴하거나 삭제를 요청할 때까지. 마지막 이용 후 1년이 지나면 자동으로 삭제해요. 본인 사진은 신청이나 모임이 취소되면 바로, 그 밖에는 모임 날짜 30일 뒤에 삭제해요.</p>
 <p><b>삭제 방법</b> 탈퇴, 삭제 요청, 보유 기간 만료 때 지체 없이 데이터베이스에서 지워요. 이용하는 서비스 업체의 접속 기록과 백업은 업체의 정책에 따라 지워져요.</p>
 <p><b>다른 곳에 제공</b> 법에서 정한 경우를 빼고 제공하지 않아요. 직접 쓴 후기는 이름 일부를 가려 첫 화면에 공개해요. 개인 기록은 다른 회원과 운영자 화면에 보이지 않아요.</p>
 <p><b>처리 위탁과 국외 이전</b> 서비스 제공에 필요해 아래처럼 맡기거나 국외로 전달돼요.<br>
@@ -23,15 +23,15 @@ const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정�
 · Google LLC(미국): 글꼴 제공. 접속할 때 IP 주소와 브라우저 정보가 전달되고, 업체의 정책에 따라 처리해요. 연락처: ${link('https://policies.google.com/privacy','Google 개인정보처리방침')}<br>
 국외 이전을 원하지 않으면 이 홈페이지를 이용하지 않거나 탈퇴할 수 있어요. 그 경우 온라인 신청은 할 수 없어요.</p>
 <p><b>브라우저 저장</b> 로그인 상태를 유지하려고 브라우저 저장 공간을 써요. 광고·분석용 도구는 쓰지 않아요. 로그아웃하면 저장한 로그인 정보를 지워요. 브라우저 설정에서 저장을 막으면 로그인할 수 없어요.</p>
-<p><b>안전 조치</b> 암호화 통신(HTTPS)을 쓰고, 신청 정보는 본인과 운영자 계정만 볼 수 있게 접근 권한을 제한해요.</p>
+<p><b>안전 조치</b> 암호화 통신(HTTPS)을 쓰고, 신청 정보는 본인과 운영자 계정만, 본인 사진은 운영자 계정만 볼 수 있게 접근 권한을 제한해요.</p>
 <p><b>내 권리</b> 언제든 내 정보의 확인, 수정, 삭제, 처리 정지, 동의 철회를 요청할 수 있어요. 아래 DM으로 요청해 주세요. 탈퇴는 '내 프로필'에서 직접 할 수 있어요.</p>
 <p><b>동의 거부</b> 동의하지 않을 수 있어요. 다만 그 경우 신청할 수 없어요.</p>
 <p><b>개인정보 보호 담당·문의</b> 아르쥬 청담 라온팀, ${dmLink} DM</p>
 <p><b>피해 상담</b> 개인정보침해 신고센터 118, 개인정보분쟁조정위원회 1833-6972</p>
-<p class="meta">시행일: 2026년 11월 28일</p>`;
+<p class="meta">시행일: 2026년 12월 5일</p>`;
 // 아르쥬 청담이 여는 모임의 비용 안내. 회원이 여는 모임에는 따로 붙이지 않는다.
 const COST=`참가비는 없고 샴페인 1병과 칵테일을 무료로 드려요. 음식·음료·술은 <b>참석자 전체를 합쳐 최소 7만원</b>을 주문해야 해요. (1인당 1~2만원 정도)`;
-const ERRORS={bad_min:'최소 인원은 1명 이상, 최대 인원 이하로 적어 주세요.',bad_chat_code:'참여코드는 20자까지 적을 수 있어요.',network:'인터넷 연결을 확인하고 다시 시도해 주세요.',storage:'브라우저에 저장할 수 없어요. 개인정보 보호 모드를 끄고 다시 시도해 주세요.',
+const ERRORS={bad_photo:'사진을 저장할 수 없어요. 다른 사진을 골라 주세요.',bad_min:'최소 인원은 1명 이상, 최대 인원 이하로 적어 주세요.',bad_chat_code:'참여코드는 20자까지 적을 수 있어요.',network:'인터넷 연결을 확인하고 다시 시도해 주세요.',storage:'브라우저에 저장할 수 없어요. 개인정보 보호 모드를 끄고 다시 시도해 주세요.',
 login_required:'로그인이 만료됐어요. 다시 로그인해 주세요.',consent_required:'필수 항목에 동의해 주세요.',event_closed:'모집이 끝난 일정이에요.',own_event:'내가 여는 모임에는 신청할 수 없어요.',
 event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',cancel_closed:'취소 기한(모임 2일 전)이 지났어요. 참여가 어려우면 DM 주세요.',age_out:'신청할 수 있는 태어난 연도가 아니에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
 not_eligible:'모임 3회 참여와 후기 1개가 필요해요.',past_date:'지난 날짜는 올릴 수 없어요.',bad_transition:'이미 상태가 바뀐 신청이에요. 화면을 새로 불러왔어요.',
@@ -93,7 +93,7 @@ ${notice()}<h2 style="margin-bottom:12px">다가오는 일정</h2><div class="li
 ${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class="stack">${S.reviews.map(r=>`<article class="card"><p>${h(r.review)}</p><p class="meta" style="margin-top:8px">${h(r.name)} · ${h(r.title)}</p></article>`).join('')}</div>`:''}
 <section class="guide"><h2>모임 안내</h2>
 <details><summary>참여 대상</summary><p>${WHO}</p></details>
-<details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 확인한 뒤 승인해요. ${MUST} 신청 결과는 '내 프로필'에서 볼 수 있고, 참여가 확정되면 그곳에서 카톡방을 안내해요.</p></details>
+<details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 신청서와 본인 사진을 확인한 뒤 승인해요. ${MUST} 신청 결과는 '내 프로필'에서 볼 수 있고, 참여가 확정되면 그곳에서 카톡방을 안내해요.</p></details>
 <details><summary>비용과 혜택</summary><p>아르쥬 청담이 여는 모임은 ${COST}</p></details>
 <details><summary>준비물</summary><p>편한 마음으로 오시면 돼요. 따로 준비할 것이 있는 모임은 미리 알려 드려요.</p></details>
 <details><summary>사진 촬영</summary><p>모임 중 사진을 촬영해 SNS에 게시해요. 사진은 얼굴이 나오지 않게 올려요. 내가 나온 사진은 DM으로 삭제를 요청할 수 있어요.</p></details>
@@ -111,7 +111,7 @@ ${kakaoButton('카카오로 시작하기')}
 <p class="meta">처음이라면 이 버튼으로 바로 가입돼요.<br>카카오 계정의 별명, 프로필 사진, 이메일을 받아요.</p>
 <details><summary>개인정보 처리방침</summary><div class="privacy">${PRIVACY}</div></details></section>`},
 
-form(){const e=ev(S.eid),p=(S.me&&S.me.profile)||{};
+form(){S.face=null;const e=ev(S.eid),p=(S.me&&S.me.profile)||{};
 const f=(k,t,extra='')=>`<label class="f">${t}<input id="${k}" name="${k}" value="${h(p[k])}" required ${extra}></label>`;
 const sel=(k,t,o)=>`<fieldset><legend>${t}</legend><div class="chips">${o.map(x=>`<label><input type="radio" id="${k}-${o.indexOf(x)}" name="${k}" value="${x}" required><span>${x}</span></label>`).join('')}</div></fieldset>`;
 return `<h2>${h(e.title)} 신청</h2><p class="meta" style="margin-bottom:16px">${+e.date.slice(5,7)}월 ${+e.date.slice(8)}일 (${day(e.date)}) ${h(e.time)} · ${h(e.place)}<br>신청 후 운영자가 승인하면 참여가 확정돼요.<br>${MUST}<br>모집 인원: 최소 ${e.min}명 · 최대 ${e.cap}명<br>참여 대상: ${WHO}</p>${e.member?'':`<p class="card" style="margin-bottom:16px">${COST}</p>`}
@@ -121,6 +121,8 @@ ${f('name','이름','maxlength="20" autocomplete="name"')}${f('phone','연락처
 <label class="f">성별<input id="gender" value="여성" readonly></label>
 ${f('birthYear',`태어난 연도 <span class="meta">${BORN_TEXT}이 신청할 수 있어요.</span>`,`type="number" inputmode="numeric" min="${BORN.from}" max="${BORN.to}" step="1" placeholder="예: 2002"`)}
 ${f('job','하는 일','maxlength="60"')}${f('region','사는 지역','maxlength="60" placeholder="예: 서울 마포구"')}
+<label class="f">얼굴이 잘 나온 본인 사진<span class="meta">참여 승인을 정할 때 확인해요. 운영자만 볼 수 있고 SNS에 올리지 않아요.</span><input id="face" type="file" accept="image/*" required></label>
+<img id="facePreview" class="face" alt="고른 사진 미리보기" hidden>
 <h3 class="step">모임 질문</h3>
 <label class="f">이 모임에서 얻어가고 싶은 점<textarea id="goal" name="goal" rows="4" maxlength="500" required></textarea></label>
 ${sel('source','알게 된 경로',['인스타그램','지인 추천','검색','블로그·카페','기타'])}
@@ -130,6 +132,8 @@ ${sel('exp','참여 경험',['처음','재참여'])}
 <label class="check all"><input type="checkbox" id="all"><span>전체 동의</span></label>
 <div><label class="check"><input type="checkbox" id="c1" required><span><b>[필수]</b> 개인정보 수집·이용에 동의합니다.</span></label>
 <details><summary>내용 보기</summary><div class="privacy">${PRIVACY}</div></details></div>
+<div><label class="check"><input type="checkbox" id="c3" required><span><b>[필수]</b> 본인 사진 수집·이용에 동의합니다.</span></label>
+<details><summary>내용 보기</summary>받는 정보: 얼굴이 나온 본인 사진. 이용 목적: 참여 승인 심사. 보유 기간: 신청이나 모임이 취소되면 바로, 그 밖에는 모임 날짜 30일 뒤 삭제. 운영자만 볼 수 있습니다. 동의하지 않을 수 있지만, 그 경우 신청할 수 없습니다.</details></div>
 <div><label class="check"><input type="checkbox" id="c2" required><span><b>[필수]</b> 취소·노쇼 규정에 동의합니다.</span></label>
 <details><summary>내용 보기</summary>참여가 어려우면 모임 2일 전까지 취소해 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있습니다.</details></div>
 <div><label class="check"><input type="checkbox" id="photo" required><span><b>[필수]</b> 모임 사진 촬영 및 SNS 게시에 동의합니다.<br><span class="meta">사진은 <b>얼굴이 나오지 않게</b> 올립니다. 올린 뒤에도 DM으로 삭제를 요청할 수 있습니다. 사진 촬영이 있는 모임이라 동의해야 신청할 수 있습니다.</span></span></label></div></div>
@@ -220,7 +224,28 @@ else if(d.leaveno){S.leaving=false;render()}
 else if(d.leaveyes)act(b,async()=>{await rpc('club_leave');box.del(SESSION);S.me=null;go('home');S.notice='탈퇴했어요. 저장된 정보를 지웠어요.';render()})
 });
 
-document.addEventListener('change',e=>{const t=e.target;if(t.type!=='checkbox')return;const all=$('#all'),boxes=['c1','c2','photo'].map(i=>$('#'+i));
+// 사진은 보내기 전에 휴대폰에서 작게 줄인다. 다시 저장하면서 촬영 위치 같은 정보도 빠진다.
+const FACE_MAX=600000;
+const readFile=file=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(file)});
+const loadImage=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+async function shrink(file){
+const img=await loadImage(await readFile(file));
+for(const[side,quality]of[[1000,.82],[800,.75],[600,.7]]){
+const k=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));
+const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+const url=c.toDataURL('image/jpeg',quality);
+if(url.startsWith('data:image/jpeg;base64,')&&url.length<=FACE_MAX)return url}
+throw new Error('photo')}
+let picking=0;
+async function pickFace(input){
+const n=++picking,preview=$('#facePreview'),err=$('#formErr'),file=input.files[0];
+S.face=null;preview.hidden=true;err.textContent='';
+if(!file)return;
+try{const url=await shrink(file);if(n!==picking||!input.isConnected)return;S.face=url.slice(url.indexOf(',')+1);preview.src=url;preview.hidden=false}
+catch(_){if(n!==picking||!input.isConnected)return;input.value='';err.textContent='사진을 읽지 못했어요. 다른 사진을 골라 주세요.'}}
+
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='face')return pickFace(t);if(t.type!=='checkbox')return;const all=$('#all'),boxes=['c1','c3','c2','photo'].map(i=>$('#'+i));
 if(t===all)boxes.forEach(x=>x.checked=all.checked);else all.checked=boxes.every(x=>x.checked)});
 
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
@@ -231,9 +256,10 @@ err.textContent='';
 const data=new FormData(f);const val=k=>(data.has(k)?data.get(k):f.querySelector('#'+k).value).trim();
 const button=f.querySelector('button.main');
 if(f.id==='chatForm')act(button,async()=>{await rpc('club_admin_set_chat_info',{p_url:val('chatUrl'),p_code:val('chatCode')});S.notice='';S.done='카톡방 정보를 저장했어요.';await refresh();render();scrollTo(0,0)},true);
-else if(f.id==='applyForm')act(button,async()=>{const p={event_id:S.eid,consent_privacy:true,consent_cancel:true,consent_photo:true};
+else if(f.id==='applyForm'){if(!S.face){err.textContent='사진을 준비하고 있어요. 미리보기가 보이면 다시 눌러 주세요.';return}
+act(button,async()=>{const p={event_id:S.eid,consent_privacy:true,consent_cancel:true,consent_photo:true,consent_face:true,face:S.face};
 ['name','phone','birthYear','job','region','goal','source','exp'].forEach(k=>p[k==='birthYear'?'birth_year':k]=val(k));
-await rpc('club_apply',{p});go('done');refresh()},true);
+await rpc('club_apply',{p});S.face=null;go('done');refresh()},true)}
 else{const p={title:val('title'),date:val('date'),time:val('time').slice(0,5),place:val('place'),min:val('min'),cap:val('cap'),desc:val('desc')};
 if(f.id==='hostForm')act(button,async()=>{await rpc('club_host_event',{p});go('my')},true);
 else act(button,async()=>{const editing=f.id==='editForm';if(editing)p.id=String(S.editing);
