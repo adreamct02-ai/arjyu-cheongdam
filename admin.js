@@ -34,6 +34,37 @@ const groups=[['wait','승인 대기',['wait']],['ok','참여 확정',['ok']],['
 const g=groups.find(x=>x[0]===S.group)||groups[0],list=S.apps.filter(a=>g[2].includes(a.status));
 return `<div class="groups">${groups.map(([k,t,st])=>`<button data-group="${k}" aria-pressed="${g[0]===k}">${t}<b>${S.apps.filter(a=>st.includes(a.status)).length}</b></button>`).join('')}</div>`+(list.length?[...list].reverse().map(appCard).join(''):`<p class="card">'${g[1]}'에 해당하는 신청이 없어요.</p>`)}
 
+// 후기 관리: 홍보에 써도 된다고 동의한 후기만 첫 화면에 공개할 수 있다.
+function reviewsTab(){
+const list=S.apps.filter(a=>a.review),shown=list.filter(a=>a.shown).length;
+return `<p class="meta">후기 ${list.length}개 · 홈페이지 공개 ${shown}개. 후기를 쓴 분이 '홍보에 써도 좋아요'에 체크해야 공개할 수 있어요. 고친 후기는 다시 확인 대기가 돼요.</p>`+
+(list.length?[...list].reverse().map(a=>{const e=ev(a.eid)||{title:'(없는 일정)'},url=S.cards[a.id];
+return `<article class="card stack"><div class="row"><h3 style="margin-right:auto">${h(a.name)}</h3><span class="pill ${a.shown?'ok':a.publishOk?'wait':'no'}">${a.shown?'홈페이지 공개 중':a.publishOk?'공개 대기':'홍보 동의 없음'}</span></div><p class="meta">${h(e.title)}</p>
+${a.headline?`<p><b>“${h(a.headline)}”</b></p>`:''}<p>${h(a.review)}</p>
+${a.publishOk?`<div class="row">${a.shown?`<button data-rshow="${a.id}:0">홈페이지에서 내리기</button>`:`<button class="main" data-rshow="${a.id}:1">홈페이지에 공개</button>`}<button data-card="${a.id}">${url?'카드 다시 만들기':'홍보 카드 이미지 만들기'}</button></div>`:'<p class="meta">쓴 분이 홍보 동의를 하지 않았어요. 홍보에 쓰려면 DM으로 먼저 허락을 받아 주세요.</p>'}
+${url?`<img class="cardimg" src="${h(url)}" alt="${h(a.name)}님 후기 카드"><p class="meta">이미지를 길게 눌러 저장하세요. 쓰레드·문토에 올릴 수 있어요.</p>`:''}</article>`}).join(''):'<p class="card">아직 후기가 없어요. 모임이 끝나면 신청 관리에서 "참석 확인"을 눌러 주세요. 그래야 참석자가 후기를 쓸 수 있어요.</p>')}
+
+// 후기 한 장짜리 이미지. 글자를 칸에 맞춰 줄바꿈한다.
+function wrapText(g,text,width){const lines=[];let line='';for(const ch of String(text)){if(ch==='\n'){lines.push(line);line='';continue}
+if(g.measureText(line+ch).width>width&&line){const cut=line.lastIndexOf(' ');
+if(ch!==' '&&cut>line.length/2){lines.push(line.slice(0,cut));line=line.slice(cut+1)+ch}else{lines.push(line.trimEnd());line=ch.trim()?ch:''}}else line+=ch}
+if(line)lines.push(line);return lines}
+async function makeCard(a){
+const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+try{await Promise.all([document.fonts.load('500 64px "Noto Serif KR"'),document.fonts.load('400 36px "IBM Plex Sans KR"')])}catch(_){}
+g.fillStyle='#f8f5ef';g.fillRect(0,0,W,H);g.strokeStyle='#8c7040';g.lineWidth=2;g.strokeRect(48,48,W-96,H-96);
+g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#8c7040';g.font='500 36px "Noto Serif KR",serif';g.fillText('아르쥬 청담',W/2,150);
+g.fillRect(W/2-30,185,60,2);
+const maxW=820,blocks=[];
+if(a.headline){g.font='500 66px "Noto Serif KR",serif';blocks.push({font:g.font,color:'#33302b',size:66,gap:1.55,lines:wrapText(g,'“'+a.headline+'”',maxW).slice(0,4)});
+g.font='400 36px "IBM Plex Sans KR",sans-serif';let l=wrapText(g,a.review,maxW);if(l.length>7)l=l.slice(0,7),l[6]=l[6].replace(/.{0,1}$/,'…');blocks.push({font:g.font,color:'#75706a',size:36,gap:1.7,lines:l,top:46})}
+else{g.font='500 52px "Noto Serif KR",serif';let l=wrapText(g,'“'+a.review+'”',maxW);if(l.length>9)l=l.slice(0,9),l[8]=l[8].replace(/.{0,2}$/,'…”');blocks.push({font:g.font,color:'#33302b',size:52,gap:1.6,lines:l})}
+const total=blocks.reduce((s,b)=>s+(b.top||0)+b.lines.length*b.size*b.gap,0);let y=Math.max(300,(300+1120)/2-total/2);
+for(const b of blocks){y+=b.top||0;g.font=b.font;g.fillStyle=b.color;for(const line of b.lines){y+=b.size*b.gap;g.fillText(line,W/2,y-b.size*.3)}}
+const e=ev(a.eid)||{title:''};g.fillStyle='#8c7040';g.font='400 34px "IBM Plex Sans KR",sans-serif';g.fillText(`${mask(a.name)} · ${e.title}`,W/2,1190);
+g.fillStyle='#75706a';g.font='400 28px "IBM Plex Sans KR",sans-serif';g.fillText('자기개발에 열중하는 여성들의 프라이빗 모임',W/2,1245);
+return c.toDataURL('image/png')}
+
 function eventCard(e){
 if(e.pending)return `<article class="card stack"><div><span class="pill wait">회원 모임 승인 대기</span><h3>${h(e.title)}</h3><p class="meta">${h(e.hostRealName)} · 참여 ${e.hostVisits}회<br>${h(e.date)} ${h(e.time)} · ${h(e.place)} · 최소 ${e.min}명 · 최대 ${e.cap}명</p><p>${h(e.desc)}</p></div><div class="row"><button class="main" data-host="${e.id}:host_yes">모임 승인</button><button data-host="${e.id}:host_no">거절</button></div></article>`;
 const past=e.date<today(),waiting=S.apps.filter(a=>a.eid===e.id&&(a.status==='wait'||a.status==='ok')).length;
@@ -77,8 +108,8 @@ if(S.status==='loading')return '<p class="empty">불러오는 중이에요.</p>'
 if(S.status==='error')return `${notice()}<div class="empty stack"><p>불러오지 못했어요.</p><div><button data-retry="1">다시 불러오기</button></div></div>`;
 if(!S.me)return `${notice()}<section class="signin"><h2>아르쥬 청담 운영</h2><p class="signin-lead">운영자로 등록된 카카오 계정만<br>들어올 수 있어요.</p>${kakaoButton('카카오로 로그인')}</section>`;
 if(!S.me.isAdmin)return `<section class="gate stack"><h2>운영자 계정이 아니에요</h2><p class="meta">운영자로 등록된 카카오 계정으로 다시 로그인해 주세요.</p><button data-out="1">로그아웃</button><p><a href="index.html">고객 화면으로 가기</a></p></section>`;
-const tabs=[['apps','신청 관리'],['events','일정 관리'],['members','회원·운영자']];
-return `<h2>운영자 화면</h2><div class="row" style="margin:12px 0">${tabs.map(([k,t])=>`<button data-tab="${k}" aria-pressed="${S.tab===k}">${t}</button>`).join('')}<button class="text" data-reload="1">새로고침</button></div>${notice()}${S.done?`<p class="ok banner" role="status">${h(S.done)}</p>`:''}<div class="stack">${S.tab==='events'?eventsTab():S.tab==='members'?membersTab():appsTab()}</div>`};
+const tabs=[['apps','신청 관리'],['reviews','후기 관리'],['events','일정 관리'],['members','회원·운영자']];
+return `<h2>운영자 화면</h2><div class="row" style="margin:12px 0">${tabs.map(([k,t])=>`<button data-tab="${k}" aria-pressed="${S.tab===k}">${t}</button>`).join('')}<button class="text" data-reload="1">새로고침</button></div>${notice()}${S.done?`<p class="ok banner" role="status">${h(S.done)}</p>`:''}<div class="stack">${S.tab==='events'?eventsTab():S.tab==='members'?membersTab():S.tab==='reviews'?reviewsTab():appsTab()}</div>`};
 
 const draw=render;
 render=()=>{$('#nav').innerHTML=`<b>아르쥬 청담 · 운영</b>${S.me?'<a href="index.html">고객 화면</a><button class="text" data-out="1">로그아웃</button>':''}`;draw()};
@@ -88,12 +119,14 @@ const change=(b,name,args,message)=>act(b,async()=>{await rpc(name,args);S.delet
 const redraw=()=>{S.notice='';S.done='';render()};
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-if(d.out)act(b,async()=>{await signOut();S.me=null;S.events=[];S.apps=[];S.faces={};redraw()});
+if(d.out)act(b,async()=>{await signOut();S.me=null;S.events=[];S.apps=[];S.faces={};S.cards={};redraw()});
 else if(d.reload)act(b,async()=>{S.notice='';S.done='';await refresh();render()});
 else if(!S.me||!S.me.isAdmin)return;
 else if(d.tab){S.tab=d.tab;S.editing=null;S.deleting=null;S.removing=null;S.dropping=null;S.promoting=null;redraw();refresh()}
 else if(d.face)act(b,async()=>{const id=+d.face,jpeg=await rpc('club_admin_photo',{p_app:id});if(jpeg)S.faces[id]='data:image/jpeg;base64,'+jpeg;S.notice=jpeg?'':'이미 지워진 사진이에요.';S.done='';if(!jpeg)await refresh();const y=scrollY;render();scrollTo(0,y)});
 else if(d.facehide){delete S.faces[+d.facehide];const y=scrollY;redraw();scrollTo(0,y)}
+else if(d.rshow){const[i,k]=d.rshow.split(':');change(b,'club_admin_set_review_shown',{p_app:+i,p_on:k==='1'},k==='1'?'홈페이지에 공개했어요.':'홈페이지에서 내렸어요.')}
+else if(d.card)act(b,async()=>{const a=S.apps.find(x=>x.id===+d.card);if(!a)return;S.cards[a.id]=await makeCard(a);const y=scrollY;render();scrollTo(0,y)});
 else if(d.group){S.group=d.group;S.dropping=null;redraw()}
 else if(d.drop){S.dropping=+d.drop;redraw()}
 else if(d.dropno){S.dropping=null;redraw()}
