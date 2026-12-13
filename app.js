@@ -82,11 +82,13 @@ ${e.mine?'<span class="pill ok">내가 여는 모임</span>':a?pill(a.status):`<
 // 승인 뒤 카톡방에 들어와야 신청이 마무리된다는 것을 첫 화면에서도 알려 준다.
 const coming=status=>myApps().some(a=>a.status===status&&!a.event.deleted&&a.event.date>=today());
 // 후기: 모임이 끝난 뒤 쓰기, 첫 화면 보여 주기
+// 음료를 주고 받은 후기이므로 공개할 때는 늘 제공 사실을 함께 적는다.
+const DRINK='🥂 후기를 남기면 <b>칵테일이나 탄산음료 1잔</b>을 더 드려요. 저장한 화면을 운영진에게 보여 주세요. 돌아간 뒤에 썼다면 다음 모임에서 드려요.';
 const needReview=()=>myApps().some(a=>a.status==='attended'&&!a.review);
-const reviewGuide=()=>needReview()?'<section class="card stack must"><h3>후기를 남겨 주세요</h3><p>함께해 주셔서 고마워요. <b>“내 프로필”</b>에서 후기를 남길 수 있어요. 한두 줄이면 충분해요.</p><button class="main" data-go="my">후기 쓰러 가기</button></section>':'';
+const reviewGuide=()=>needReview()?'<section class="card stack must"><h3>후기를 남겨 주세요</h3><p>함께해 주셔서 고마워요. <b>“내 프로필”</b>에서 후기를 남길 수 있어요. 한두 줄이면 충분해요.</p><p>${DRINK}</p><button class="main" data-go="my">후기 쓰러 가기</button></section>':'';
 const statsLine=()=>S.stats&&S.stats.meetings>0?`<p class="stats">지난 모임 <b>${S.stats.meetings}회</b> · 함께한 분 <b>${S.stats.people}명</b></p>`:'';
-const quoteLine=()=>{const r=S.reviews[0];return r?`<p class="eq">“${h(r.headline||(r.review.length>46?r.review.slice(0,46)+'…':r.review))}”<span class="meta"> ${h(r.name)}</span></p>`:''};
-const reviewCard=r=>`<article class="card rcard">${r.headline?`<p class="rh">“${h(r.headline)}”</p><p class="rb">${h(r.review)}</p>`:`<p class="rh">“${h(r.review)}”</p>`}<p class="meta" style="margin-top:10px">${h(r.name)} · ${h(r.title)}</p></article>`;
+const quoteLine=()=>{const r=S.reviews[0];return r?`<p class="eq">“${h(r.headline||(r.review.length>46?r.review.slice(0,46)+'…':r.review))}”<span class="meta"> ${h(r.name)} · 음료 제공 후기</span></p>`:''};
+const reviewCard=r=>`<article class="card rcard">${r.headline?`<p class="rh">“${h(r.headline)}”</p><p class="rb">${h(r.review)}</p>`:`<p class="rh">“${h(r.review)}”</p>`}<p class="meta" style="margin-top:10px">${h(r.name)} · ${h(r.title)} · 음료를 제공받고 작성</p></article>`;
 const MUST='참여가 승인되면 <b>“내 프로필”에 들어와 카톡방에 꼭 입장</b>해 주세요.';
 function roomGuide(){
 if(coming('ok'))return '<section class="card stack must"><h3>참여가 확정됐어요</h3><p><b>카톡방에 꼭 들어와 주세요.</b> 안 들어오면 안 돼요. 이미 들어오셨다면 괜찮아요.</p><button class="main" data-go="my">카톡방 입장하러 가기</button></section>';
@@ -94,7 +96,7 @@ if(coming('wait'))return `<section class="card stack must"><h3>승인 대기 중
 return ''}
 
 const V={
-home(){return `${reviewGuide()}${roomGuide()}<img class="photo" src="images/table.jpg" width="1179" height="1474" alt="접시와 유리잔이 차려진 모임 테이블"><header class="hero"><h1>아르쥬 청담</h1><p>자신을 위해 열심히 일하고<br>자기개발에 관심이 많은 여성들의 프라이빗 모임</p><p style="font-size:.82rem">모임 중 사진을 촬영해 SNS에 게시합니다.<br>사진은 얼굴이 나오지 않게 올립니다.</p></header>
+home(){return `${reviewGuide()}${roomGuide()}<img class="photo" src="images/table.jpg" width="1179" height="1474" alt="접시와 유리잔이 차려진 모임 테이블"><header class="hero"><h1>Se:Ra</h1><p class="meta">세라 · 아르쥬 청담</p><p>자신을 위해 열심히 일하고<br>자기개발에 관심이 많은 여성들의 프라이빗 모임</p><p style="font-size:.82rem">모임 중 사진을 촬영해 SNS에 게시합니다.<br>사진은 얼굴이 나오지 않게 올립니다.</p></header>
 ${notice()}${statsLine()}<h2 style="margin-bottom:12px">다가오는 일정</h2>${quoteLine()}<div class="list">${eventList()}</div>
 ${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class="stack">${S.reviews.map(reviewCard).join('')}</div>`:''}
 <section class="guide"><h2>모임 안내</h2>
@@ -102,7 +104,7 @@ ${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class=
 <details><summary>진행 방식</summary><p>일정에서 신청하면 운영자가 신청서와 본인 사진을 확인한 뒤 승인해요. ${MUST} 신청 결과는 '내 프로필'에서 볼 수 있고, 참여가 확정되면 그곳에서 카톡방을 안내해요.</p></details>
 <details><summary>비용과 혜택</summary><p>아르쥬 청담이 여는 모임은 ${COST}</p></details>
 <details><summary>준비물</summary><p>편한 마음으로 오시면 돼요. 따로 준비할 것이 있는 모임은 미리 알려 드려요.</p></details>
-<details><summary>후기</summary><p>모임에 참여한 뒤 '내 프로필'에서 후기를 남길 수 있어요. 후기를 홍보에 써도 되는지는 후기를 쓸 때 직접 고를 수 있어요. 동의한 후기만, 운영자가 고른 것을 이름 일부를 가려 올려요.</p></details>
+<details><summary>후기</summary><p>모임에 참여한 뒤 '내 프로필'에서 후기를 남길 수 있어요. 후기를 홍보에 써도 되는지는 후기를 쓸 때 직접 고를 수 있어요. 동의한 후기만, 운영자가 고른 것을 이름 일부를 가려 올려요. ${DRINK} 홍보 동의와 상관없이 드려요.</p></details>
 <details><summary>사진 촬영</summary><p>모임 중 사진을 촬영해 SNS에 게시해요. 사진은 얼굴이 나오지 않게 올려요. 내가 나온 사진은 DM으로 삭제를 요청할 수 있어요.</p></details>
 <details><summary>취소 방법</summary><p>'내 프로필'에서 신청을 취소할 수 있어요. 참여가 확정된 모임은 2일 전까지 취소할 수 있고, 그 뒤에는 DM 주세요. 연락 없이 불참하면 이후 신청 승인이 제한될 수 있어요.</p></details>
 <details><summary>개인정보 처리방침</summary><div class="privacy">${PRIVACY}</div></details>
@@ -111,7 +113,7 @@ ${S.reviews.length?`<h2 style="margin:40px 0 12px">참여 후기</h2><div class=
 
 login(){const e=ev(S.eid);return `${notice()}<section class="signin">
 <img class="signin-photo" src="images/table.jpg" width="1179" height="1474" alt="">
-<h2>아르쥬 청담</h2>
+<h2>Se:Ra</h2><p class="meta">세라 · 아르쥬 청담</p>
 <p class="signin-lead">${e?'로그인하면 바로 신청서를 쓸 수 있어요.':'모임 신청과 참여 기록은<br>로그인 후에 이용할 수 있어요.'}</p>
 ${e?`<div class="signin-event"><p class="meta">신청할 모임</p><h3>${h(e.title)}</h3><p class="meta">${+e.date.slice(5,7)}월 ${+e.date.slice(8)}일 (${day(e.date)}) ${h(e.time)} · ${h(e.place)}</p></div>`:''}
 ${kakaoButton('카카오로 시작하기')}
@@ -164,12 +166,12 @@ ${hosted.length?`<h3 class="step">내가 신청한 모임 열기</h3>${hosted.ma
 ${l.length?[...l].reverse().map(a=>{const e=a.event;return `<article class="card stack"><h3>${h(e.title)}</h3><p class="meta">${h(e.date)} ${h(e.time)} · ${h(e.place)}</p><div class="row">${pill(a.status)}<span style="margin-right:auto"></span>
 ${(a.status==='ok'||a.status==='wait')&&!cancelClosed(a)?(S.asking===a.id?`<button data-cancel="${a.id}">네, 취소할게요</button><button class="text" data-ask="0">그대로 두기</button>`:`<button data-ask="${a.id}">신청 취소</button>`):''}</div>
 ${cancelClosed(a)?(e.date<today()?'<p class="meta">운영자가 참석을 확인하면 참여 기록에 반영돼요.</p>':`<p class="meta">취소 기한(모임 2일 전)이 지났어요. 참여가 어려우면 ${dmLink}으로 DM 주세요.</p>`):''}
-${a.status==='attended'?`<h3 class="step">후기 남기기</h3><p class="meta">이런 얘기를 적어 주세요. ① 오기 전에 걱정한 점 ② 가장 좋았던 순간 ③ 이런 분께 추천해요</p>
+${a.status==='attended'?`<h3 class="step">후기 남기기</h3><p class="meta">이런 얘기를 적어 주세요. ① 오기 전에 걱정한 점 ② 가장 좋았던 순간 ③ 이런 분께 추천해요</p><p>${DRINK}</p><p class="meta">솔직한 후기면 돼요. 홍보에 동의하지 않아도 드려요.</p>
 <label class="f">한 줄 추천 <span class="meta">선택. 40자까지, 크게 보여요.</span><input id="headline-${a.id}" maxlength="40" value="${h(a.headline)}" placeholder="예: 혼자 달리던 마음이 든든해졌어요"></label>
 <label class="f">후기<textarea id="review-${a.id}" rows="4" maxlength="500">${h(a.review)}</textarea></label>
 <label class="check"><input type="checkbox" id="pub-${a.id}" ${a.publishOk?'checked':''}><span>이 후기를 홍보에 써도 좋아요. <span class="meta">운영자가 고른 후기만 이름을 ${h(mask(a.name))}로 가려 홈페이지와 SNS(쓰레드, 문토 등)에 올려요. 체크하지 않으면 공개하지 않아요. DM으로 언제든 거둘 수 있어요.</span></span></label>
 <label class="f">이 모임에서 내가 얻어간 것 <span class="meta">다른 회원과 운영자 화면에는 보이지 않아요.</span><textarea id="gain-${a.id}" rows="3" maxlength="1000">${h(a.gain)}</textarea></label>
-<button class="main" data-save="${a.id}">후기·기록 저장</button>${S.saved===a.id?'<p class="ok" role="status">저장했어요.</p>':''}
+<button class="main" data-save="${a.id}">후기·기록 저장</button>${S.saved===a.id?`<p class="ok" role="status">저장했어요.${a.review?' 음료를 받으려면 이 화면을 운영진에게 보여 주세요.':''}</p>`:''}
 ${a.shown?'<p class="meta">지금 홈페이지에 공개 중이에요. 후기를 고치면 운영자가 다시 확인해요.</p>':a.review&&a.publishOk?'<p class="meta">운영자가 확인한 뒤 공개돼요.</p>':''}`:''}</article>`}).join(''):'<p class="card">아직 신청한 모임이 없어요. 일정에서 모임을 골라 보세요.</p>'}
 ${S.me.isAdmin?'':S.leaving?`<section class="card stack"><p class="err">탈퇴하면 내 정보, 신청 내역, 후기, 개인 기록과 로그인 계정이 모두 지워지고 되돌릴 수 없어요. 내가 여는 앞으로의 모임은 취소돼요.</p><button data-leaveyes="1">네, 탈퇴할게요</button><button class="text" data-leaveno="1">그대로 두기</button></section>`:'<div style="text-align:center;margin-top:24px"><button class="text" data-leave="1">탈퇴하기</button></div>'}</div>`},
 
@@ -180,7 +182,7 @@ host(){return `<h2>내 모임 열기</h2><p class="meta" style="margin-bottom:16
 // 화면 그리기. 적다가 저장하지 않은 후기·기록은 다시 그려도 남긴다.
 function render(){
 if(!PAGE.admin){
-$('#nav').innerHTML=`<b>아르쥬 청담</b><button class="text" data-go="home">일정</button>${S.me?`<button class="text" data-go="my">내 프로필</button><button class="text" data-logout="1">로그아웃</button>${S.me.isAdmin?'<span class="who"><a href="admin.html">운영자 화면</a></span>':''}`:`<button class="text" data-go="login">로그인</button>`}`;
+$('#nav').innerHTML=`<b>Se:Ra</b><button class="text" data-go="home">일정</button>${S.me?`<button class="text" data-go="my">내 프로필</button><button class="text" data-logout="1">로그아웃</button>${S.me.isAdmin?'<span class="who"><a href="admin.html">운영자 화면</a></span>':''}`:`<button class="text" data-go="login">로그인</button>`}`;
 if((S.view==='my'||S.view==='host')&&!S.me)S.view='login';
 if(S.view==='form'&&(!S.me||!ev(S.eid)))S.view='home'}
 const drafts=[...document.querySelectorAll('#app textarea[id^="review-"],#app textarea[id^="gain-"],#app input[id^="headline-"]')].filter(t=>t.value!==t.defaultValue).map(t=>[t.id,t.value]);

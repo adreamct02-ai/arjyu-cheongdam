@@ -53,8 +53,8 @@ async function makeCard(a){
 const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
 try{await Promise.all([document.fonts.load('500 64px "Noto Serif KR"'),document.fonts.load('400 36px "IBM Plex Sans KR"')])}catch(_){}
 g.fillStyle='#f8f5ef';g.fillRect(0,0,W,H);g.strokeStyle='#8c7040';g.lineWidth=2;g.strokeRect(48,48,W-96,H-96);
-g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#8c7040';g.font='500 36px "Noto Serif KR",serif';g.fillText('아르쥬 청담',W/2,150);
-g.fillRect(W/2-30,185,60,2);
+g.textAlign='center';g.textBaseline='alphabetic';g.fillStyle='#8c7040';g.font='500 36px "Noto Serif KR",serif';g.fillText('Se:Ra',W/2,135);g.font='400 28px "IBM Plex Sans KR",sans-serif';g.fillText('아르쥬 청담',W/2,172);
+g.fillStyle='#8c7040';g.fillRect(W/2-30,200,60,2);
 const maxW=820,blocks=[];
 if(a.headline){g.font='500 66px "Noto Serif KR",serif';blocks.push({font:g.font,color:'#33302b',size:66,gap:1.55,lines:wrapText(g,'“'+a.headline+'”',maxW).slice(0,4)});
 g.font='400 36px "IBM Plex Sans KR",sans-serif';let l=wrapText(g,a.review,maxW);if(l.length>7)l=l.slice(0,7),l[6]=l[6].replace(/.{0,1}$/,'…');blocks.push({font:g.font,color:'#75706a',size:36,gap:1.7,lines:l,top:46})}
@@ -62,7 +62,7 @@ else{g.font='500 52px "Noto Serif KR",serif';let l=wrapText(g,'“'+a.review+'�
 const total=blocks.reduce((s,b)=>s+(b.top||0)+b.lines.length*b.size*b.gap,0);let y=Math.max(300,(300+1120)/2-total/2);
 for(const b of blocks){y+=b.top||0;g.font=b.font;g.fillStyle=b.color;for(const line of b.lines){y+=b.size*b.gap;g.fillText(line,W/2,y-b.size*.3)}}
 const e=ev(a.eid)||{title:''};g.fillStyle='#8c7040';g.font='400 34px "IBM Plex Sans KR",sans-serif';g.fillText(`${mask(a.name)} · ${e.title}`,W/2,1190);
-g.fillStyle='#75706a';g.font='400 28px "IBM Plex Sans KR",sans-serif';g.fillText('자기개발에 열중하는 여성들의 프라이빗 모임',W/2,1245);
+g.fillStyle='#75706a';g.font='400 28px "IBM Plex Sans KR",sans-serif';g.fillText('음료를 제공받고 작성한 후기예요',W/2,1245);
 return c.toDataURL('image/png')}
 
 function eventCard(e){
@@ -106,13 +106,13 @@ return `<h3 class="step">운영자 ${admins.length}명</h3><p class="meta">${own
 V.admin=()=>{
 if(S.status==='loading')return '<p class="empty">불러오는 중이에요.</p>';
 if(S.status==='error')return `${notice()}<div class="empty stack"><p>불러오지 못했어요.</p><div><button data-retry="1">다시 불러오기</button></div></div>`;
-if(!S.me)return `${notice()}<section class="signin"><h2>아르쥬 청담 운영</h2><p class="signin-lead">운영자로 등록된 카카오 계정만<br>들어올 수 있어요.</p>${kakaoButton('카카오로 로그인')}</section>`;
+if(!S.me)return `${notice()}<section class="signin"><h2>Se:Ra 운영</h2><p class="signin-lead">운영자로 등록된 카카오 계정만<br>들어올 수 있어요.</p>${kakaoButton('카카오로 로그인')}</section>`;
 if(!S.me.isAdmin)return `<section class="gate stack"><h2>운영자 계정이 아니에요</h2><p class="meta">운영자로 등록된 카카오 계정으로 다시 로그인해 주세요.</p><button data-out="1">로그아웃</button><p><a href="index.html">고객 화면으로 가기</a></p></section>`;
 const tabs=[['apps','신청 관리'],['reviews','후기 관리'],['events','일정 관리'],['members','회원·운영자']];
 return `<h2>운영자 화면</h2><div class="row" style="margin:12px 0">${tabs.map(([k,t])=>`<button data-tab="${k}" aria-pressed="${S.tab===k}">${t}</button>`).join('')}<button class="text" data-reload="1">새로고침</button></div>${notice()}${S.done?`<p class="ok banner" role="status">${h(S.done)}</p>`:''}<div class="stack">${S.tab==='events'?eventsTab():S.tab==='members'?membersTab():S.tab==='reviews'?reviewsTab():appsTab()}</div>`};
 
 const draw=render;
-render=()=>{$('#nav').innerHTML=`<b>아르쥬 청담 · 운영</b>${S.me?'<a href="index.html">고객 화면</a><button class="text" data-out="1">로그아웃</button>':''}`;draw()};
+render=()=>{$('#nav').innerHTML=`<b>Se:Ra · 운영</b>${S.me?'<a href="index.html">고객 화면</a><button class="text" data-out="1">로그아웃</button>':''}`;draw()};
 
 // 서버에 바꾼 뒤 다시 읽어 온다. 실패하면 act 가 이유를 보여 준다.
 const change=(b,name,args,message)=>act(b,async()=>{await rpc(name,args);S.deleting=null;S.removing=null;S.dropping=null;S.promoting=null;S.editing=null;S.notice='';S.done=message||'';const y=scrollY;await refresh();render();scrollTo(0,y)});
