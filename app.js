@@ -30,7 +30,7 @@ const PRIVACY=`<p>아르쥬 청담 라온팀은 모임 운영에 필요한 정�
 <p><b>피해 상담</b> 개인정보침해 신고센터 118, 개인정보분쟁조정위원회 1833-6972</p>
 <p class="meta">시행일: 2026년 12월 6일</p>`;
 // 아르쥬 청담이 여는 모임의 비용 안내. 회원이 여는 모임에는 따로 붙이지 않는다.
-const COST=`참가비는 없고 샴페인 1병과 칵테일을 무료로 드려요. 음식·음료·술은 <b>참석자 전체를 합쳐 최소 7만원</b>을 주문해야 해요. (1인당 1~2만원 정도)`;
+const COST=`참가비는 없고 샴페인 1병을 무료로 드려요. 음식·음료·술은 <b>참석자 전체를 합쳐 최소 7만원</b>을 주문해야 해요. (1인당 1~2만원 정도)`;
 const ERRORS={no_consent:'후기를 홍보에 써도 된다고 동의한 후기만 공개할 수 있어요.',bad_photo:'사진을 저장할 수 없어요. 다른 사진을 골라 주세요.',bad_min:'최소 인원은 1명 이상, 최대 인원 이하로 적어 주세요.',bad_chat_code:'참여코드는 20자까지 적을 수 있어요.',network:'인터넷 연결을 확인하고 다시 시도해 주세요.',storage:'브라우저에 저장할 수 없어요. 개인정보 보호 모드를 끄고 다시 시도해 주세요.',
 login_required:'로그인이 만료됐어요. 다시 로그인해 주세요.',consent_required:'필수 항목에 동의해 주세요.',event_closed:'모집이 끝난 일정이에요.',own_event:'내가 여는 모임에는 신청할 수 없어요.',
 event_full:'자리가 모두 찼어요.',already_applied:'이미 신청한 모임이에요.',cancel_closed:'취소 기한(모임 2일 전)이 지났어요. 참여가 어려우면 DM 주세요.',age_out:'신청할 수 있는 태어난 연도가 아니에요.',too_many:'신청이 너무 많아요. 시간을 두고 다시 시도해 주세요.',not_allowed:'지금은 할 수 없어요. 화면을 새로 불러왔어요.',
@@ -83,7 +83,7 @@ ${e.mine?'<span class="pill ok">내가 여는 모임</span>':a?pill(a.status):`<
 const coming=status=>myApps().some(a=>a.status===status&&!a.event.deleted&&a.event.date>=today());
 // 후기: 모임이 끝난 뒤 쓰기, 첫 화면 보여 주기
 // 음료를 주고 받은 후기이므로 공개할 때는 늘 제공 사실을 함께 적는다.
-const DRINK='🥂 후기를 남기면 <b>칵테일이나 탄산음료 1잔</b>을 더 드려요. 저장한 화면을 운영진에게 보여 주세요. 돌아간 뒤에 썼다면 다음 모임에서 드려요.';
+const DRINK='🥂 후기를 남기면 <b>칵테일이나 탄산음료 1잔</b>을 드려요. 저장한 화면을 운영진에게 보여 주세요. 돌아간 뒤에 썼다면 다음 모임에서 드려요.';
 const needReview=()=>myApps().some(a=>a.status==='attended'&&!a.review);
 const reviewGuide=()=>needReview()?'<section class="card stack must"><h3>후기를 남겨 주세요</h3><p>함께해 주셔서 고마워요. <b>“내 프로필”</b>에서 후기를 남길 수 있어요. 한두 줄이면 충분해요.</p><p>${DRINK}</p><button class="main" data-go="my">후기 쓰러 가기</button></section>':'';
 const statsLine=()=>S.stats&&S.stats.meetings>0?`<p class="stats">지난 모임 <b>${S.stats.meetings}회</b> · 함께한 분 <b>${S.stats.people}명</b></p>`:'';
